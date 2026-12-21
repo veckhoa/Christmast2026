@@ -26,26 +26,50 @@ service cloud.firestore {
     }
     function validWish(id) {
       let d = request.resource.data;
-      return id.matches('^[A-Za-z0-9]{20}$')
-        && d.keys().hasOnly(['name','msg','c','ts','p'])
+      return d.keys().hasOnly(['name','msg','c','ts','p','k'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 24
         && d.msg is string && d.msg.size() > 0 && d.msg.size() <= 200
         && d.c is string && d.c.size() <= 9
-        && (!('p' in d) || d.p == id)
-        && d.ts == request.time;
+        && (!('p' in d) || d.p == d.get('k', id))
+        && d.ts == request.time
+        && ('k' in d ? (d.k is string && d.k.matches('^[A-Za-z0-9]{20}$') && id == d.name.replace('/', '-') + '_' + d.k)
+                     : id.matches('^[A-Za-z0-9]{20}$'));
+    }
+    function onePerPhone(id) {
+      let d = request.resource.data;
+      return 'k' in d
+        ? getAfter(/databases/$(database)/documents/devices/$(d.k)).data.w == id
+        : !existsAfter(/databases/$(database)/documents/devices/$(id));
+    }
+    function lockOk(k) {
+      let d = request.resource.data;
+      return k.matches('^[A-Za-z0-9]{20}$') && d.keys().hasOnly(['w']) && d.w is string && d.w.size() <= 60
+        && (existsAfter(/databases/$(database)/documents/wishes/$(d.w)) || existsAfter(/databases/$(database)/documents/pending/$(d.w)));
     }
     match /wishes/{id} {
       allow read: if true;
       allow create: if validWish(id) && (isOwner()
         || (!bad(request.resource.data.name) && !bad(request.resource.data.msg)
-            && !exists(/databases/$(database)/documents/pending/$(id))));
+            && !exists(/databases/$(database)/documents/pending/$(id))
+            && onePerPhone(id)));
       allow delete: if isOwner();
       allow update: if false;
     }
     match /pending/{id} {
-      allow create: if validWish(id) && !exists(/databases/$(database)/documents/wishes/$(id));
+      allow create: if validWish(id) && onePerPhone(id)
+        && !exists(/databases/$(database)/documents/wishes/$(id));
       allow read, delete: if isOwner();
       allow update: if false;
+    }
+    match /devices/{k} {
+      allow get: if true;
+      allow create: if lockOk(k)
+        && !exists(/databases/$(database)/documents/wishes/$(k))
+        && !exists(/databases/$(database)/documents/pending/$(k));
+      allow update: if lockOk(k)
+        && !exists(/databases/$(database)/documents/wishes/$(resource.data.w))
+        && !exists(/databases/$(database)/documents/pending/$(resource.data.w));
+      allow delete: if isOwner();
     }
     match /photos/{id} {
       allow read: if true;
@@ -126,7 +150,9 @@ Bạn cũng có thể dùng bất kỳ trang tạo QR nào, dán địa chỉ we
 
 ## Mỗi người 1 thiệp
 
-Mỗi điện thoại (trình duyệt) có một mã riêng, và thiệp được lưu đúng theo mã đó nên Firebase từ chối lần gửi thứ hai. Ai dùng trình duyệt khác, tab ẩn danh hoặc xoá dữ liệu trình duyệt thì vẫn gửi thêm được. Muốn chặn hoàn toàn thì phải bắt đăng nhập. Muốn cho một người gửi lại, hãy xoá thiệp của họ trong `wishes`: mã thiệp chính là mã máy của họ.
+Mỗi điện thoại (trình duyệt) có một mã riêng. Trong Firebase, document của thiệp tên là `tên người gửi_mã máy`, ví dụ `Khánh Ngọc_a1B2...`, nên tìm theo tên được. Phần mã máy giúp hai người trùng tên không bị đụng nhau. Collection `devices` ghi máy nào đã gửi thiệp nào để Firebase từ chối lần gửi thứ hai, kể cả khi đổi tên.
+
+Muốn cho một người gửi lại, hãy xoá thiệp của họ trong `wishes`, không cần đụng tới `devices`. Ai dùng trình duyệt khác, tab ẩn danh hoặc xoá dữ liệu trình duyệt thì vẫn gửi thêm được.
 
 ## Duyệt thiệp có từ nhạy cảm
 

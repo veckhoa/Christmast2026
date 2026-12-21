@@ -839,12 +839,15 @@ let DEV = (() => {
   if (!/^[A-Za-z0-9]{20}$/.test(id)) { id = newId(); try { localStorage.setItem("christmast2026-id", id); } catch (e) {} }
   return id;
 })();
+/* the card's document is called "name_phone id", so the owner can find people by name in Firebase */
+const wishId = name => name.replace(/\//g, "-") + "_" + DEV;
+const isMine = w => w.id === DEV || w.id.endsWith("_" + DEV);
 /* owner mode: opened once with the secret link, this phone may send any number of cards */
 const OWNER_HASH = "8ea09d6d0f6614b1c79a455ede5f3839d08e298c6afe83c013794543e7fb6cc1";
 let OWNER = false;
 try { OWNER = localStorage.getItem("christmast2026-owner") === OWNER_HASH; } catch (e) {}
 const markSent = () => { try { localStorage.setItem("christmast2026-sent", "1"); } catch (e) {} };
-const hasSent = () => { if (OWNER) return false; let f = false; try { f = localStorage.getItem("christmast2026-sent") === "1"; } catch (e) {} return f || LIST.some(w => w.id === DEV); };
+const hasSent = () => { if (OWNER) return false; let f = false; try { f = localStorage.getItem("christmast2026-sent") === "1"; } catch (e) {} return f || LIST.some(isMine); };
 const ALREADY = "Bạn đã gửi thiệp rồi. Mỗi người chỉ gửi được 1 thiệp.";
 async function makeStore() {
   if (FIREBASE_CONFIG.projectId) {
@@ -863,17 +866,21 @@ async function makeStore() {
         demo: false,
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
         async add(w) {
+          const id = wishId(w.name), lock = F.doc(db, "devices", DEV);
           if (!w.flag && (await F.getDoc(F.doc(db, "wishes", DEV))).exists()) throw { code: "already-sent" };
-          const doc = { name: w.name, msg: w.msg, c: w.c, ts: F.serverTimestamp() };
+          const last = await F.getDoc(lock); /* which card this phone sent before */
+          if (last.exists() && (await F.getDoc(F.doc(db, "wishes", last.data().w))).exists()) throw { code: "already-sent" };
+          const doc = { name: w.name, msg: w.msg, c: w.c, k: DEV, ts: F.serverTimestamp() };
+          const put = where => { const b = F.writeBatch(db); b.set(lock, { w: id }); b.set(F.doc(db, where, id), doc); return b.commit(); };
           if (w.photo) {
             try { await F.setDoc(F.doc(db, "photos", DEV), { d: w.photo, ts: F.serverTimestamp() }); doc.p = DEV; }
             catch (e) { toast("Ảnh chưa lưu được, lời chúc vẫn được treo lên cây"); }
           }
           if (!w.flag) {
-            try { await F.setDoc(F.doc(db, "wishes", DEV), doc); return { pending: false }; }
+            try { await put("wishes"); return { pending: false }; }
             catch (e) { if (e.code !== "permission-denied") throw e; } /* Firebase found a banned word: send it for review */
           }
-          await F.setDoc(F.doc(db, "pending", DEV), doc);
+          await put("pending");
           return { pending: true };
         },
         async signIn() {
@@ -885,7 +892,7 @@ async function makeStore() {
         async onAuth(cb) { await authReady; A.onAuthStateChanged(auth, cb); },
         watchPending(cb, err) { return F.onSnapshot(F.query(F.collection(db, "pending"), F.orderBy("ts", "asc")), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), err); },
         async approve(it) {
-          const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p;
+          const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p; if (it.k) doc.k = it.k;
           await F.setDoc(F.doc(db, "wishes", it.id), doc); await F.deleteDoc(F.doc(db, "pending", it.id));
         },
         async reject(it) { await F.deleteDoc(F.doc(db, "pending", it.id)); if (it.p) await F.deleteDoc(F.doc(db, "photos", it.p)).catch(() => {}); },
@@ -903,8 +910,8 @@ async function makeStore() {
     demo: true,
     subscribe(cb) { subs.push(cb); cb(list.slice()); },
     async add(w) {
-      if (list.some(x => x.id === DEV) || PEND.some(x => x.id === DEV)) throw { code: "already-sent" };
-      const it = { id: DEV, name: w.name, msg: w.msg, c: w.c, ts: Date.now() };
+      if (list.some(isMine) || PEND.some(isMine)) throw { code: "already-sent" };
+      const it = { id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, ts: Date.now() };
       if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
       if (w.flag) { PEND.push(it); savePend(); pendSubs.forEach(f => f(PEND.slice())); return { pending: true }; }
       list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
@@ -1159,7 +1166,7 @@ function updateSentUI() {
 })();
 $("addBtn").addEventListener("click", () => {
   if (hasSent()) {
-    const i = LIST.findIndex(w => w.id === DEV), b = i >= 0 && cardsEl.querySelector(`.card[data-i="${i}"]`);
+    const i = LIST.findIndex(isMine), b = i >= 0 && cardsEl.querySelector(`.card[data-i="${i}"]`);
     if (b) openCardFX(i, b); else toast(ALREADY);
     return;
   }
@@ -1213,7 +1220,7 @@ $("fMsg").addEventListener("submit", async e => {
   state("anim");
   let failed = false;
   store.add(w).then(r => {
-    if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: DEV, name: w.name, msg: w.msg, c: w.c, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
+    if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
     if (!OWNER) markSent(); updateSentUI();
   }).catch(err => {
     failed = true; pendingKey = null; renderCards();
@@ -1502,7 +1509,7 @@ $("modBox").addEventListener("click", async e => {
 function renderList() {
   const q = $("lQ").value.trim().toLowerCase().normalize("NFC"), box = $("lBox");
   const items = LIST.map((w, i) => [w, i]).filter(([w]) => !q || w.name.toLowerCase().normalize("NFC").includes(q)).reverse();
-  box.innerHTML = items.length ? items.map(([w, i]) => `<button type="button" data-i="${i}"><i style="background-image:url(${envURL(w.c, !!w.p)})"></i><span>${esc(w.name)}</span><small>${w.id === DEV ? "của bạn" : w.p ? "có ảnh" : ""}</small></button>`).join("") : `<p>${LIST.length ? "Không tìm thấy tên này" : "Chưa có thiệp nào"}</p>`;
+  box.innerHTML = items.length ? items.map(([w, i]) => `<button type="button" data-i="${i}"><i style="background-image:url(${envURL(w.c, !!w.p)})"></i><span>${esc(w.name)}</span><small>${isMine(w) ? "của bạn" : w.p ? "có ảnh" : ""}</small></button>`).join("") : `<p>${LIST.length ? "Không tìm thấy tên này" : "Chưa có thiệp nào"}</p>`;
   $("lT").textContent = `Tất cả thiệp (${LIST.length})`;
 }
 $("listBtn").addEventListener("click", () => { $("lQ").value = ""; renderList(); openM("mList"); });
