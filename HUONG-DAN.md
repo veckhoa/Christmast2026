@@ -18,18 +18,34 @@ Web chỉ có 1 file `index.html`. Có 3 bước: tạo nơi lưu lời chúc ch
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == 'EMAIL_CHU_CAY' && request.auth.token.email_verified == true;
+    }
+    function bad(s) {
+      return s.matches('(?i)[\\s\\S]*(^|[^\\p{L}\\p{N}])(vãi cả lồn|vãi lồn|fucking|asshole|địt mẹ|dit me|đụ má|đụ mẹ|chịch|đù má|đù mẹ|du ma|du me|bitch|pussy|đếch|điếm|buồi|nứng|xoạc|dume|đcmm|dcmm|vloz|vclm|fuck|shit|dick|cock|cunt|porn|địt|đéo|lồn|cặc|dái|cứt|đmm|dmm|đcm|dcm|cđm|cdm|đkm|dkm|cmm|clm|cxc|cak|loz|lìn|vcl|vkl|vcc|djt|đjt|dit|fck|sex|xxx|đụ|đĩ|đm|dm|cl|cc|lz|vl)([^\\p{L}\\p{N}]|$)[\\s\\S]*');
+    }
+    function validWish(id) {
+      let d = request.resource.data;
+      return id.matches('^[A-Za-z0-9]{20}$')
+        && d.keys().hasOnly(['name','msg','c','ts','p'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 24
+        && d.msg is string && d.msg.size() > 0 && d.msg.size() <= 200
+        && d.c is string && d.c.size() <= 9
+        && (!('p' in d) || d.p == id)
+        && d.ts == request.time;
+    }
     match /wishes/{id} {
       allow read: if true;
-      allow create: if id.matches('^[A-Za-z0-9]{20}$')
-        && request.resource.data.keys().hasOnly(['name','msg','c','ts','p'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
-        && request.resource.data.msg is string
-        && request.resource.data.msg.size() > 0 && request.resource.data.msg.size() <= 200
-        && request.resource.data.c is string && request.resource.data.c.size() <= 9
-        && (!('p' in request.resource.data) || request.resource.data.p == id)
-        && request.resource.data.ts == request.time;
-      allow update, delete: if false;
+      allow create: if validWish(id) && (isOwner()
+        || (!bad(request.resource.data.name) && !bad(request.resource.data.msg)
+            && !exists(/databases/$(database)/documents/pending/$(id))));
+      allow delete: if isOwner();
+      allow update: if false;
+    }
+    match /pending/{id} {
+      allow create: if validWish(id) && !exists(/databases/$(database)/documents/wishes/$(id));
+      allow read, delete: if isOwner();
+      allow update: if false;
     }
     match /photos/{id} {
       allow read: if true;
@@ -38,13 +54,16 @@ service cloud.firestore {
         && request.resource.data.d is string
         && request.resource.data.d.size() <= 700000
         && request.resource.data.ts == request.time;
-      allow update, delete: if false;
+      allow delete: if isOwner();
+      allow update: if false;
     }
   }
 }
 ```
 
-   Quy tắc này cho phép ai cũng đọc và thêm lời chúc, nhưng không ai sửa hoặc xoá được lời chúc của người khác. Tên tối đa 24 ký tự, lời chúc tối đa 200 ký tự.
+   Thay `EMAIL_CHU_CAY` bằng email Google của chủ cây.
+
+   Quy tắc này cho phép ai cũng đọc và thêm lời chúc, nhưng chỉ chủ cây xoá được thiệp. Thiệp có từ cấm vào `pending`, chỉ chủ cây đọc được. Tên tối đa 24 ký tự, lời chúc tối đa 200 ký tự.
 
 4. Bấm bánh răng ⚙ → **Project settings** → kéo xuống **Your apps** → bấm biểu tượng **</>** (Web), đặt tên, bấm **Register app**.
 5. Firebase hiện ra một đoạn `const firebaseConfig = { apiKey: "...", ... }`. Copy các giá trị đó.
@@ -108,6 +127,16 @@ Bạn cũng có thể dùng bất kỳ trang tạo QR nào, dán địa chỉ we
 ## Mỗi người 1 thiệp
 
 Mỗi điện thoại (trình duyệt) có một mã riêng, và thiệp được lưu đúng theo mã đó nên Firebase từ chối lần gửi thứ hai. Ai dùng trình duyệt khác, tab ẩn danh hoặc xoá dữ liệu trình duyệt thì vẫn gửi thêm được. Muốn chặn hoàn toàn thì phải bắt đăng nhập. Muốn cho một người gửi lại, hãy xoá thiệp của họ trong `wishes`: mã thiệp chính là mã máy của họ.
+
+## Duyệt thiệp có từ nhạy cảm
+
+Thiệp có từ trong danh sách không lên cây chung mà vào hàng chờ `pending`. Người gửi vẫn thấy thiệp trên máy mình, người khác không thấy. Chủ cây mở link chủ cây, bấm **Duyệt**, đăng nhập Google rồi chọn cho lên cây hoặc xoá.
+
+- `STRONG`: từ tục rõ ràng, chặn ở cả web và Rules. Sửa danh sách này thì phải sửa cả hàm `bad()` trong Rules.
+- `SOFT`: từ tuỳ ngữ cảnh, chỉ chặn ở web.
+- `ALLOW`: cụm từ được bỏ qua, ví dụ "bầu trời".
+
+Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh không được kiểm tra tự động.
 
 ## Recap sau Giáng sinh
 
