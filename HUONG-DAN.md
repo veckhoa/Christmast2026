@@ -109,6 +109,19 @@ Bạn cũng có thể dùng bất kỳ trang tạo QR nào, dán địa chỉ we
 
 Mỗi điện thoại (trình duyệt) có một mã riêng, và thiệp được lưu đúng theo mã đó nên Firebase từ chối lần gửi thứ hai. Ai dùng trình duyệt khác, tab ẩn danh hoặc xoá dữ liệu trình duyệt thì vẫn gửi thêm được. Muốn chặn hoàn toàn thì phải bắt đăng nhập. Muốn cho một người gửi lại, hãy xoá thiệp của họ trong `wishes`: mã thiệp chính là mã máy của họ.
 
+## Recap sau Giáng sinh
+
+Từ **ngày 26/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc trên bên trái, và nút lớn ở màn hình đầu). Recap là chuỗi màn hình kiểu story, chạm để qua màn tiếp:
+1. Tổng số thiệp, số người gửi, số ảnh.
+2. Giờ và ngày cây đông vui nhất.
+3. Những lời chúc được nhắc nhiều nhất (giáng sinh, an lành, sức khoẻ...).
+4. Người treo thiệp đầu tiên và cuối cùng, lời chúc dài nhất.
+5. Ảnh mọi người gửi kèm.
+6. Tất cả lời chúc chạy chữ như cuối phim.
+7. Lời cảm ơn kèm pháo hoa, và nút **Lưu ảnh recap** để lưu hoặc chia sẻ ảnh tổng kết.
+
+**Xem trước ngay:** https://veckhoa.github.io/Christmast2026/?recap
+
 ## Ngày và đêm
 
 Bầu trời đổi theo **giờ trên điện thoại của người xem**:

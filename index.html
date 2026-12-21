@@ -71,6 +71,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 #picX{position:absolute;top:-14px;right:-14px;width:30px;height:30px;border:0;background:var(--edge);color:#ffe9a6;font-size:16px;cursor:pointer}
 .screen{overflow-y:auto}
 .brand{margin:0 0 -10px;color:#ffe9a6;font-size:24px;letter-spacing:2px;text-shadow:2px 2px 0 #2f4f9a}
+#recapBig[hidden]{display:none}
 .once{margin:-8px 0 0;color:#ffe9a6;font-size:21px;text-align:center;text-shadow:2px 2px 0 #2f4f9a}
 .warn{margin:10px 0 0;padding:6px 10px;background:#fff0c4;color:#7a3b12;font-size:19px;line-height:1.1;box-shadow:0 0 0 2px #e0a52b}
 .warn b{font-weight:400;color:#c8323c}
@@ -86,6 +87,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
     <input class="field" id="name" maxlength="24" placeholder="Nhập tên..." enterkeyhint="next" autocapitalize="words">
     <button class="btn" type="submit">Tiếp tục ▶</button>
   </form>
+  <button class="btn" id="recapBig" type="button" hidden>✦ Xem Recap Giáng sinh ✦</button>
   <p class="once" id="nameNote">✦ Mỗi người chỉ gửi được 1 thiệp ✦</p>
   <button class="link" id="viewOnly" type="button">Chỉ xem cây →</button>
 </section>
@@ -115,6 +117,8 @@ body[data-st=tree] .tree-ui{display:block}
 #top h2{margin:0;color:#fff;font-size:clamp(30px,8.6vw,46px);white-space:nowrap;font-weight:400;line-height:.9;text-shadow:3px 3px 0 #2f4f9a}
 #xmasLine{margin:6px 0 0;color:#ffe9a6;font-size:20px;line-height:1.05;text-shadow:2px 2px 0 #2f4f9a}
 #count{margin:2px 0 0;color:#fff;font-size:21px;text-shadow:2px 2px 0 #2f4f9a}
+#recapBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:16px;pointer-events:auto}
+#recapBtn[hidden]{display:none}
 #qrBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:16px;pointer-events:auto}
 #bot{bottom:0;padding:0 20px calc(env(safe-area-inset-bottom) + 18px)}
 #bot .btn{pointer-events:auto;min-width:230px}
@@ -127,6 +131,7 @@ body[data-st=tree] .tree-ui{display:block}
   <p id="count"></p>
   <p id="badge" hidden>Chế độ thử: lời chúc chỉ lưu trên máy này</p>
   <button class="btn sm" id="qrBtn" type="button" aria-label="Mã QR">QR</button>
+  <button class="btn sm" id="recapBtn" type="button" hidden>Recap</button>
 </header>
 <footer id="bot" class="tree-ui">
   <button class="btn" id="addBtn" type="button">+ Viết lời chúc</button>
@@ -183,6 +188,58 @@ body[data-st=tree] .tree-ui{display:block}
     <p class="head" id="qT">Mã QR của cây</p>
     <div id="qrBox"></div>
     <p class="hint" id="qrHint"></p>
+  </div>
+</div>
+<style>
+#recap{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 80% at 50% 0%,#1d2a58,#070b24 70%);color:#fff;overflow:hidden;-webkit-user-select:none;user-select:none}
+#recap[hidden]{display:none}
+body.recapping #fx{z-index:61}
+.rbars{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:64px;display:flex;gap:4px;z-index:3}
+.rbars i{flex:1;height:5px;background:rgba(255,255,255,.25)}
+.rbars b{display:block;height:100%;width:0;background:#ffe27a}
+#rX{top:calc(env(safe-area-inset-top) + 0px);right:6px;color:#ffe9a6;z-index:4}
+.rtap{position:absolute;top:0;bottom:0;z-index:1}
+.rprev{left:0;width:35%}.rnext{right:0;width:65%}
+#rslides{position:absolute;inset:0;z-index:2;pointer-events:none}
+.rs{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 56px) 24px calc(env(safe-area-inset-bottom) + 36px);text-align:center}
+.rs.on{display:flex}
+.rs > *{opacity:0;animation:rin .55s steps(6) forwards}
+.rs > *:nth-child(2){animation-delay:.3s}.rs > *:nth-child(3){animation-delay:.6s}.rs > *:nth-child(4){animation-delay:.9s}.rs > *:nth-child(5){animation-delay:1.2s}.rs > *:nth-child(6){animation-delay:1.5s}
+@keyframes rin{from{opacity:0;transform:translateY(18px) scale(.9)}to{opacity:1;transform:none}}
+.rk{margin:0;font-size:24px;line-height:1.1;color:#ffe9a6;text-shadow:2px 2px 0 #2f4f9a;max-width:360px}
+.rk b,.rgold{font-weight:400;color:#ffd84d}
+.rt{margin:0;font-size:clamp(34px,10vw,50px);font-weight:400;line-height:1;text-shadow:3px 3px 0 #2f4f9a}
+.rbig{margin:0;font-size:clamp(110px,36vw,170px);line-height:.8;color:#ffd84d;text-shadow:6px 6px 0 #c8323c}
+.rhint{margin:20px 0 0;font-size:20px;color:#b9c6ff;animation-delay:1.2s!important}
+.rq{max-width:340px;margin:0;padding:14px 16px;background:#f3e6c4;color:#2b1a0c;font-size:23px;line-height:1.15;text-align:left;box-shadow:4px 0 0 #4a2c14,-4px 0 0 #4a2c14,0 4px 0 #4a2c14,0 -4px 0 #4a2c14;overflow-wrap:anywhere}
+.rq b{display:block;font-weight:400;font-size:28px;margin-bottom:4px}
+.rwords{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px 16px;max-width:370px;line-height:1}
+.rwords span{text-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,360px)}
+.rgrid img{width:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 0 0 3px #f3e6c4}
+.rcred{width:min(100%,360px);height:58vh;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.rcin{transform:translateY(58vh)}
+.rcin p{margin:0 0 22px;font-size:22px;line-height:1.15;color:#fff}
+.rcin b{display:block;font-weight:400;font-size:26px}
+@keyframes rcred{from{transform:translateY(58vh)}to{transform:translateY(-100%)}}
+.rs .btn{pointer-events:auto;min-width:240px}
+#rImgBox{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(7,11,36,.94)}
+#rImgBox[hidden]{display:none}
+#rImgBox img{max-width:100%;max-height:62vh;box-shadow:0 0 0 4px #f3e6c4}
+#rImgBox p{margin:0;font-size:21px;color:#ffe9a6;text-align:center}
+#rImgBox .row{gap:12px;flex-wrap:wrap;justify-content:center}
+#rImgBox a.btn{display:inline-flex;align-items:center;text-decoration:none}
+#rShare[hidden]{display:none}
+</style>
+<div id="recap" hidden role="dialog" aria-label="Recap Giáng sinh">
+  <div class="rbars" id="rbars"></div>
+  <button class="x" id="rX" type="button" aria-label="Đóng recap">✕</button>
+  <div class="rtap rprev" id="rPrev"></div><div class="rtap rnext" id="rNext"></div>
+  <div id="rslides"></div>
+  <div id="rImgBox" hidden>
+    <img alt="Ảnh recap Christmast2026">
+    <p>Nhấn giữ ảnh để lưu vào máy</p>
+    <div class="row"><button class="btn" id="rShare" type="button" hidden>Chia sẻ</button><a class="btn ghost" id="rDl" href="#">Tải ảnh</a><button class="btn ghost" id="rImgX" type="button">Đóng</button></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -512,6 +569,7 @@ function isXmas() { if (DEMO) return true; const d = new Date(), day = d.getDate
 function xmasLine() {
   const d = new Date(), m = d.getMonth(), day = d.getDate();
   if (isXmas()) return "Giáng sinh vui vẻ! ✦ chạm trời bắn pháo hoa";
+  if (recapOpen()) return "Cảm ơn mọi người! Bấm Recap để xem lại ✦";
   if (m === 11 && day === 24) return "Tối nay là đêm Giáng sinh, pháo hoa bắt đầu lúc 17h!";
   if (m === 11 && day < 24) return `Còn ${25 - day} ngày nữa là Giáng sinh`;
   return "Chạm trời để bắn pháo hoa";
@@ -693,7 +751,8 @@ function cardsOn() { cardsReady = true; cardsEl.classList.add("ready"); }
 /* ---------------- STORE: Firebase or demo ---------------- */
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
-  return { id: w.id, name, msg, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
+  const t = w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0;
+  return { id: w.id, t, name, msg, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
 /* one card per phone: every phone gets its own id, and its card is saved under that id */
@@ -744,7 +803,7 @@ async function makeStore() {
     subscribe(cb) { subs.push(cb); cb(list.slice()); },
     async add(w) {
       if (list.some(x => x.id === DEV)) throw { code: "already-sent" };
-      const it = { id: DEV, name: w.name, msg: w.msg, c: w.c };
+      const it = { id: DEV, name: w.name, msg: w.msg, c: w.c, ts: Date.now() };
       if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
       list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
     },
@@ -1169,6 +1228,122 @@ $("qrBtn").addEventListener("click", async () => {
 let rt;
 addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (animating) return; build(); sizeFx(); renderCards(); }, 160); });
 
+/* ---------------- RECAP ----------------
+   Tự mở từ ngày 26/12 đến hết tháng 1. Xem trước bất cứ lúc nào: thêm ?recap vào cuối địa chỉ. */
+const RECAP_FORCE = new URLSearchParams(location.search).has("recap");
+function recapOpen() { const d = new Date(), m = d.getMonth(); return RECAP_FORCE || (m === 11 && d.getDate() >= 26) || m === 0; }
+const STOP = new Set("và là có cho của một những các được với nha nhé ạ á à ơi thì mà này đó cũng đã sẽ rất mình bạn tôi em anh chị cả mọi người nhau luôn thật hết lại ra vào trong ngoài nữa đi đến từ như để khi nào gì ai sao vậy thế hay hoặc nhưng còn chỉ mới đang vẫn rồi lắm quá thêm hơn nhất mỗi".split(" "));
+function recapStats() {
+  const L = LIST.slice(), N = L.length;
+  const people = new Set(L.map(w => w.name.trim().toLowerCase())).size, photos = L.filter(w => w.p).length;
+  const hours = new Array(24).fill(0), days = {};
+  for (const w of L) if (w.t) { const d = new Date(w.t); hours[d.getHours()]++; const k = `${d.getDate()}/${d.getMonth() + 1}`; days[k] = (days[k] || 0) + 1; }
+  const peakH = hours.indexOf(Math.max(...hours)), peakD = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
+  const bi = {};
+  for (const w of L) {
+    const toks = w.msg.toLowerCase().normalize("NFC").match(/\p{L}+/gu) || [];
+    for (let i = 0; i < toks.length - 1; i++) { const a = toks[i], b = toks[i + 1]; if (STOP.has(a) || STOP.has(b) || a === "chúc" || b === "chúc") continue; const k = a + " " + b; bi[k] = (bi[k] || 0) + 1; }
+  }
+  /* keep real two-syllable words: drop pairs that only straddle two picked words (e.g. "sinh an") */
+  const words = [];
+  for (const e of Object.entries(bi).filter(e => e[1] > 1 || N < 6).sort((a, b) => b[1] - a[1])) {
+    const [f, l] = e[0].split(" ");
+    if (words.some(([w]) => { const [pf, pl] = w.split(" "); return pl === f || pf === l; })) continue;
+    words.push(e); if (words.length >= 8) break;
+  }
+  const byT = L.filter(w => w.t).sort((a, b) => a.t - b.t);
+  const longest = L.slice().sort((a, b) => b.msg.length - a.msg.length)[0];
+  return { N, people, photos, peakH, peakD, hasT: byT.length > 0, words, first: byT[0] || L[0], last: byT[byT.length - 1] || L[N - 1], longest };
+}
+const hourText = h => { const p = h < 5 ? "đêm khuya" : h < 11 ? "buổi sáng" : h < 14 ? "buổi trưa" : h < 18 ? "buổi chiều" : "buổi tối"; return `${h}h ${p}`; };
+let rI = 0, rTimer = 0, rDur = [], rHooks = [], rStats = null;
+function openRecap() {
+  rStats = recapStats();
+  const S = rStats, sl = [];
+  const quote = w => w ? `<div class="rq"><b style="color:${w.c}">${esc(w.name)}</b>${esc(w.msg)}</div>` : "";
+  sl.push([`<p class="rk">Christmast2026</p><h2 class="rt">Cây thông lời chúc<br>của chúng ta</h2><p class="rk">Cùng nhìn lại mùa Giáng sinh này nhé ✦</p><p class="rhint">Chạm để xem tiếp ▶</p>`, 4500]);
+  if (!S.N) {
+    sl.push([`<h2 class="rt">Cây chưa có tấm thiệp nào</h2><p class="rk">Hãy là người đầu tiên treo thiệp nhé!</p>`, 0]);
+  } else {
+    sl.push([`<p class="rk">Mọi người đã treo lên cây</p><p class="rbig" data-to="${S.N}">0</p><h2 class="rt">tấm thiệp</h2>`, 4500]);
+    sl.push([`<p class="rk">được gửi từ</p><p class="rbig" data-to="${S.people}">0</p><h2 class="rt">người</h2>${S.photos ? `<p class="rk">kèm theo <b class="rgold">${S.photos}</b> tấm ảnh</p>` : ""}`, 4500]);
+    if (S.hasT) sl.push([`<p class="rk">Cây đông vui nhất vào</p><h2 class="rt rgold">${hourText(S.peakH)}</h2>${S.peakD ? `<p class="rk">và ngày nhiều thiệp nhất là <b class="rgold">${S.peakD[0]}</b> với ${S.peakD[1]} tấm thiệp</p>` : ""}`, 5000]);
+    if (S.words.length) {
+      const mx = S.words[0][1];
+      sl.push([`<p class="rk">Những điều mọi người chúc nhau nhiều nhất</p><div class="rwords">${S.words.map(([w, n], i) => `<span style="font-size:${Math.round(24 + 26 * n / mx)}px;color:${["#ffd84d", "#ff7a7a", "#7dffa8", "#8fd3ff", "#ff9de9", "#ffffff", "#ffb36b", "#b8a6ff"][i % 8]}">${esc(w)}</span>`).join("")}</div>`, 5500]);
+    }
+    sl.push([`<p class="rk">Người treo thiệp đầu tiên</p>${quote(S.first)}${S.N > 1 ? `<p class="rk">và người treo thiệp cuối cùng</p>${quote(S.last)}` : ""}`, 7000]);
+    if (S.longest && S.N > 2) sl.push([`<p class="rk">Lời chúc dài nhất, viết bằng cả tấm lòng</p>${quote(S.longest)}`, 6500]);
+    if (S.photos) sl.push([`<p class="rk">Những khoảnh khắc mọi người gửi kèm</p><div class="rgrid" id="rgrid"></div>`, 6500]);
+    const cr = LIST.map(w => `<p><b style="color:${w.c}">${esc(w.name)}</b>${esc(w.msg)}</p>`).join("");
+    sl.push([`<h2 class="rt">Tất cả lời chúc</h2><div class="rcred"><div class="rcin" id="rcin">${cr}</div></div>`, Math.max(9000, S.N * 1600)]);
+  }
+  sl.push([`<h2 class="rt">Cảm ơn mọi người ✦</h2><p class="rk">Chúc cả nhà một năm mới thật nhiều niềm vui.<br>Hẹn gặp lại Giáng sinh 2027!</p><button class="btn" id="rSave" type="button">Lưu ảnh recap</button><button class="btn ghost sm" id="rAgain" type="button">Xem lại từ đầu</button>`, 0]);
+  $("rslides").innerHTML = sl.map(s => `<section class="rs">${s[0]}</section>`).join("");
+  $("rbars").innerHTML = sl.map(() => "<i><b></b></i>").join("");
+  rDur = sl.map(s => s[1]);
+  $("recap").hidden = false; document.body.classList.add("recapping");
+  if (S.photos) {
+    const g = $("rgrid");
+    LIST.filter(w => w.p).slice(-9).forEach(w => { const im = new Image(); im.alt = "Ảnh của " + w.name; g.appendChild(im); loadPhoto(w.p).then(d => { if (d) im.src = d; else im.remove(); }); });
+  }
+  $("rSave").onclick = saveRecapImage; $("rAgain").onclick = () => rGo(0);
+  rGo(0);
+}
+function closeRecap() { clearTimeout(rTimer); $("recap").hidden = true; document.body.classList.remove("recapping"); $("rImgBox").hidden = true; }
+function rGo(i) {
+  const sl = $("rslides").children, bars = $("rbars").children;
+  if (i >= sl.length) return; if (i < 0) i = 0;
+  rI = i; clearTimeout(rTimer);
+  [...sl].forEach((s, k) => s.classList.toggle("on", k === i));
+  [...bars].forEach((b, k) => { const f = b.firstChild; f.style.transition = "none"; f.style.width = k < i ? "100%" : "0"; });
+  const s = sl[i], d = rDur[i];
+  s.querySelectorAll(":scope > *").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; });
+  if (d) { const f = bars[i].firstChild; void f.offsetWidth; f.style.transition = `width ${d}ms linear`; f.style.width = "100%"; rTimer = setTimeout(() => rGo(i + 1), d); }
+  else bars[i].firstChild.style.width = "100%";
+  s.querySelectorAll("[data-to]").forEach(el => {
+    const to = +el.dataset.to, t0 = performance.now();
+    const st = now => { const u = clamp((now - t0) / 1300); el.textContent = Math.round(to * eOut(u)); if (u < 1 && !$("recap").hidden) requestAnimationFrame(st); };
+    requestAnimationFrame(st);
+  });
+  const cin = s.querySelector("#rcin");
+  if (cin) { cin.style.animation = "none"; void cin.offsetWidth; cin.style.animation = `rcred ${d}ms linear forwards`; }
+  if (i === sl.length - 1) { burst(FRONT, G.cx, G.top + 10, "ring", "#ffd84d", 50); burst(FRONT, G.cx - 25, G.top + 25, "peony", "#ff7de9", 50); burst(FRONT, G.cx + 25, G.top + 20, "willow", "#ffcf5a", 50); flash = 1; }
+}
+async function saveRecapImage() {
+  const S = rStats, W = 1080, H = 1350, c = mk(W, H), x = c.getContext("2d");
+  await document.fonts.load('60px "VT323"').catch(() => {});
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#070b24"); g.addColorStop(1, "#1d2a58"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const R = rnd(5); x.fillStyle = "#fffbe8"; for (let i = 0; i < 160; i++) { const s = R() < .15 ? 6 : 3; x.globalAlpha = .4 + R() * .6; x.fillRect(R() * W | 0, R() * H * .7 | 0, s, s); } x.globalAlpha = 1;
+  const tw = 104, th = G.treeH + 18, sx = G.cx - 52, sy = G.top - 12, sc = 6.2;
+  x.imageSmoothingEnabled = false;
+  x.drawImage(G.treeT, sx, sy, tw, th, (W - tw * sc) / 2, H - th * sc - 30, tw * sc, th * sc);
+  x.fillStyle = "#eef3f8"; x.fillRect(0, H - 40, W, 40);
+  x.textAlign = "center"; x.textBaseline = "top";
+  const T = (t, y, size, col, sh) => { x.font = `${size}px "VT323", monospace`; if (sh) { x.fillStyle = sh; x.fillText(t, W / 2 + size / 12, y + size / 12); } x.fillStyle = col; x.fillText(t, W / 2, y); };
+  T("CHRISTMAST2026 · RECAP", 60, 54, "#ffe9a6");
+  T(`${S.N} tấm thiệp`, 130, 120, "#ffd84d", "#c8323c");
+  T(`từ ${S.people} người${S.photos ? ` · ${S.photos} tấm ảnh` : ""}`, 255, 58, "#ffffff", "#2f4f9a");
+  if (S.words.length) T(S.words.slice(0, 3).map(w => w[0]).join(" · "), 330, 50, "#7dffa8");
+  if (S.hasT) T(`đông vui nhất lúc ${hourText(S.peakH)}`, 395, 44, "#8fd3ff");
+  const url = c.toDataURL("image/png");
+  const box = $("rImgBox"); box.querySelector("img").src = url; box.hidden = false;
+  const dl = $("rDl"); dl.href = url; dl.download = "Christmast2026-recap.png";
+  try {
+    const blob = await (await fetch(url)).blob(), file = new File([blob], "Christmast2026-recap.png", { type: "image/png" });
+    const sh = $("rShare"); sh.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+    sh.onclick = () => navigator.share({ files: [file], title: "Christmast2026 recap" }).catch(() => {});
+  } catch (e) {}
+}
+$("rPrev").addEventListener("click", () => rGo(rI - 1));
+$("rNext").addEventListener("click", () => rGo(rI + 1));
+$("rX").addEventListener("click", closeRecap);
+$("rImgX").addEventListener("click", () => { $("rImgBox").hidden = true; });
+$("recapBtn").addEventListener("click", openRecap);
+$("recapBig").addEventListener("click", openRecap);
+function updateRecapUI() { const on = recapOpen(); $("recapBtn").hidden = !on; $("recapBig").hidden = !on; }
+updateRecapUI();
+
 /* boot */
 build(); sizeFx(); requestAnimationFrame(loop);
 state("name");
@@ -1176,6 +1351,7 @@ store = await makeStore();
 if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
 store.subscribe(list => { LIST = list.map(norm); renderCards(); updateSentUI(); });
 updateSentUI();
+if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); }
 </script>
 </body>
 </html>
