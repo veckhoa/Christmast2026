@@ -55,6 +55,7 @@ textarea.field{resize:none;height:7.4em}
 #cards.ready .card{opacity:1}
 .card::before{content:"";position:absolute;left:50%;bottom:100%;width:max(1px,calc(var(--s) * .5px));height:calc(var(--s) * 2px);background:#e9e1c4;transform:translateX(-50%)}
 .card::after{content:"";position:absolute;inset:-8px -5px}
+.card.au{box-shadow:0 0 calc(var(--s) * 2px) calc(var(--s) * .8px) var(--a)}
 .card.pop{animation:pop .7s steps(7) both,sw 3s ease-in-out .7s infinite}
 @keyframes sw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 @keyframes pop{0%{transform:scale(0)}55%{transform:scale(1.6)}100%{transform:scale(1)}}
@@ -89,6 +90,20 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 .warn{margin:10px 0 0;padding:6px 10px;background:#fff0c4;color:#7a3b12;font-size:19px;line-height:1.1;box-shadow:0 0 0 2px #e0a52b}
 .warn b{font-weight:400;color:#c8323c}
 .link{background:none;border:0;color:#fff;font-size:24px;min-height:44px;padding:0 10px;text-shadow:2px 2px 0 #2f4f9a;cursor:pointer}
+.px.aura{box-shadow:4px 0 0 var(--edge),-4px 0 0 var(--edge),0 4px 0 var(--edge),0 -4px 0 var(--edge),inset -4px -4px 0 var(--paper2),inset 4px 4px 0 var(--hi),0 0 20px 9px var(--a),0 0 64px 24px var(--a)}
+.px.aura.rb{box-shadow:4px 0 0 var(--edge),-4px 0 0 var(--edge),0 4px 0 var(--edge),0 -4px 0 var(--edge),inset -4px -4px 0 var(--paper2),inset 4px 4px 0 var(--hi),-7px -7px 20px 7px #ff5a5a,7px -7px 20px 7px #ffd84d,7px 7px 20px 7px #4dc3ff,-7px 7px 20px 7px #c77dff,0 0 64px 24px #ff7de9}
+.aulab{margin:14px 0 0;font-size:21px;line-height:1}
+.aulab b{font-weight:400;color:#8a5a14}
+#auras{display:grid;grid-template-columns:repeat(8,1fr);margin:2px -4px 0}
+#auras button{display:grid;place-items:center;height:46px;padding:0;border:0;background:none;cursor:pointer}
+#auras i{display:block;width:26px;height:26px;background:var(--a);box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge);transition:transform .15s steps(3)}
+#auras button[aria-checked=true] i{transform:scale(1.12);box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge),0 0 0 6px #fffdf0,0 0 14px 8px var(--a)}
+#auras .none i{background:linear-gradient(45deg,#fffaf0 44%,#c8323c 44% 56%,#fffaf0 56%)}
+#auras .none[aria-checked=true] i{box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge),0 0 0 6px #fffdf0,0 0 0 8px var(--gold2)}
+#auras .rb i{background:linear-gradient(90deg,#ff5a5a 0 25%,#ffd84d 0 50%,#5dff8f 0 75%,#4dc3ff 0)}
+#sWrite{justify-content:flex-start}
+#fMsg{margin:auto 0;flex:none}
+#fMsg textarea.field{height:6em}
 .shake{animation:shk .3s steps(4)}
 @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
@@ -115,6 +130,8 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
       <label class="btn ghost sm" for="pic" id="picBtn">+ Đính kèm ảnh</label>
       <div id="picPrev" hidden><img id="picImg" alt="Ảnh đính kèm"><button type="button" id="picX" aria-label="Bỏ ảnh">✕</button></div>
     </div>
+    <p class="aulab" id="auLab">Aura cho thiệp: <b id="auName">Không</b></p>
+    <div id="auras" role="radiogroup" aria-labelledby="auLab"></div>
     <p class="warn" id="picNote" hidden>Thiệp có ảnh sẽ hiện cho mọi người sau khi chủ cây xem và duyệt.</p>
     <p class="warn">Lưu ý: mỗi người chỉ gửi được <b>1 thiệp</b>, gửi rồi thì không sửa hay gửi lại được.</p>
     <div class="row">
@@ -141,7 +158,7 @@ body[data-st=tree] .tree-ui{display:block}
 #listBtn{min-width:0!important}
 #sndBtn{position:fixed;z-index:25;top:calc(env(safe-area-inset-top) + 16px);right:16px;display:grid;place-items:center;padding:0;width:44px}
 body[data-st=tree] #sndBtn{top:calc(env(safe-area-inset-top) + 76px)}
-body[data-st=anim] #sndBtn{visibility:hidden}
+body[data-st=anim] #sndBtn,body[data-st=write] #sndBtn{visibility:hidden}
 #sndBtn .off{display:none}
 #sndBtn[aria-pressed=false] .off{display:block}
 #addBtn .nb{display:inline-block;margin-left:8px;padding:0 7px;background:#c8323c;color:#fff}
@@ -351,6 +368,8 @@ const FIREBASE_CONFIG = {
   appId: "1:924962817227:web:89571919381d82b361c74e"
 };
 const MAX_NAME = 24, MAX_MSG = 200;
+/* Aura: vầng sáng quanh thiệp, người gửi tự chọn. Lưu ở trường "a" của thiệp */
+const AURAS = { gold: ["Vàng", "#ffc928"], red: ["Đỏ", "#ff4545"], pink: ["Hồng", "#ff6fc8"], purple: ["Tím", "#a95cff"], blue: ["Xanh dương", "#3fa9ff"], green: ["Xanh lá", "#3fe070"], rainbow: ["Cầu vồng", "#ff7de9"] };
 const COLORS = ["#c8323c","#2f6fd0","#3a9a3a","#8a3fb0","#e07b24","#d23f88","#1f9a93"];
 /* Lời chúc mẫu chỉ hiện ở chế độ thử */
 const SAMPLE = []; /* để trống: cây bắt đầu không có thiệp nào */
@@ -837,7 +856,7 @@ function renderCards() {
     if (pendingKey && keyOf(w) === pendingKey) return "";
     const p = L.pts[i], isNew = cardsReady && !seen.has(w.id);
     const left = (p.x - L.cw / 2) * G.s, top = G.offY + (p.y - L.ch / 2) * G.s;
-    return `<button class="card${isNew ? " pop" : ""}" type="button" data-i="${i}" aria-label="Thiệp của ${esc(w.name)}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${(L.cw * G.s).toFixed(1)}px;height:${(L.ch * G.s).toFixed(1)}px;background-image:url(${envURL(w.c, !!w.p)});${isNew ? "" : `animation-delay:-${(i * .37 % 3).toFixed(2)}s`}"></button>`;
+    return `<button class="card${isNew ? " pop" : ""}${w.a ? " au" : ""}" type="button" data-i="${i}" aria-label="Thiệp của ${esc(w.name)}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${(L.cw * G.s).toFixed(1)}px;height:${(L.ch * G.s).toFixed(1)}px;${w.a ? `--a:${AURAS[w.a][1]};` : ""}background-image:url(${envURL(w.c, !!w.p)});${isNew ? "" : `animation-delay:-${(i * .37 % 3).toFixed(2)}s`}"></button>`;
   }).join("");
   if (cardsReady) LIST.forEach((w, i) => { if (!seen.has(w.id) && !(pendingKey && keyOf(w) === pendingKey)) burst(FRONT, L.pts[i].x, L.pts[i].y, "small", w.c, 18); });
   LIST.forEach(w => { if (!(pendingKey && keyOf(w) === pendingKey)) seen.add(w.id); });
@@ -879,7 +898,7 @@ function withMine(list) {
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
   const t = w.t || (w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0);
-  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), local: !!w.local, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
+  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), local: !!w.local, a: typeof w.a === "string" && Object.hasOwn(AURAS, w.a) ? w.a : "", p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
 /* one card per phone: every phone gets its own id, and its card is saved under that id */
@@ -925,7 +944,7 @@ async function makeStore() {
           if (!w.flag && (await F.getDoc(F.doc(db, "wishes", DEV))).exists()) throw { code: "already-sent" };
           const last = await F.getDoc(lock); /* which card this phone sent before */
           if (last.exists() && (await F.getDoc(F.doc(db, "wishes", last.data().w))).exists()) throw { code: "already-sent" };
-          const doc = { name: w.name, msg: w.msg, c: w.c, k: DEV, ts: F.serverTimestamp() };
+          const doc = { name: w.name, msg: w.msg, c: w.c, k: DEV, ts: F.serverTimestamp() }; if (w.a) doc.a = w.a;
           const put = where => { const b = F.writeBatch(db); b.set(lock, { w: id }); b.set(F.doc(db, where, id), doc); return b.commit(); };
           if (w.photo) {
             try { await F.setDoc(F.doc(db, "photos", DEV), { d: w.photo, ts: F.serverTimestamp() }); doc.p = DEV; }
@@ -998,7 +1017,7 @@ async function makeStore() {
             b.update(at, { r: F.increment(1), rk: it.id }); b.delete(F.doc(db, "pending", it.id));
             return b.commit();
           }
-          const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p; if (it.k) doc.k = it.k;
+          const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p; if (it.k) doc.k = it.k; if (it.a) doc.a = it.a;
           await F.setDoc(F.doc(db, "wishes", it.id), doc); await F.deleteDoc(F.doc(db, "pending", it.id));
         },
         /* cards saved under the old random id: save each again as "name_id" and drop the old copy, all in one step */
@@ -1033,7 +1052,7 @@ async function makeStore() {
     subscribe(cb) { subs.push(cb); cb(list.slice(), true); },
     async add(w) {
       if (list.some(isMine) || PEND.some(isMine)) throw { code: "already-sent" };
-      const it = { id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, ts: Date.now() };
+      const it = { id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, a: w.a, ts: Date.now() };
       if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
       if (w.flag) { PEND.push(it); savePend(); pendSubs.forEach(f => f(PEND.slice())); return { pending: true }; }
       list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
@@ -1224,6 +1243,10 @@ function runFX(o) {
             const k = t < 2350 ? -1 : -1 + 2 * eIO(clamp((t - 2350) / 300));
             const shake = t > 2700 ? Math.sin(t * .09) * 3 * clamp((t - 2700) / 150) : 0;
             X.save(); X.globalAlpha = ea * (1 - clamp((t - T_DUST) / 200)); X.translate(cx + shake, cy); X.scale(sc, sc); X.translate(-cx, -cy);
+            if (o.aura) { /* the chosen aura lights up as the letter closes */
+              const R = E.w * (.75 + .06 * Math.sin(t * .012)), g = X.createRadialGradient(cx, cy, E.w * .2, cx, cy, R), ac = AURAS[o.aura][1];
+              g.addColorStop(0, ac); g.addColorStop(1, ac + "00"); const ga = X.globalAlpha; X.globalAlpha = ga * .75 * clamp((t - 1500) / 700); X.fillStyle = g; X.fillRect(cx - R, cy - R, 2 * R, 2 * R); X.globalAlpha = ga;
+            }
             drawEnv(X, E.x, E.y, E.p, o.color, k, lo, linesA, clamp((t - 2670) / 120));
             X.restore();
             if (t > 2700) { X.globalAlpha = .35 * clamp((t - 2700) / 150) * (1 - clamp((t - T_DUST) / 200)); X.fillStyle = "#fff3c0"; X.fillRect(E.x - E.p, E.y - E.p, E.w + 2 * E.p, 14 * E.p); X.globalAlpha = 1; }
@@ -1307,6 +1330,42 @@ $("addBtn").addEventListener("click", () => {
   $("wHead").textContent = `Gửi lời chúc, ${NAME}!`; state("write"); setTimeout(() => $("msg").focus(), 60);
 });
 
+let AURA = "";
+const wearAura = (el, a) => { el.classList.toggle("aura", !!a); el.classList.toggle("rb", a === "rainbow"); if (a) el.style.setProperty("--a", AURAS[a][1]); };
+function pickAura(a) {
+  AURA = a; $("auName").textContent = a ? AURAS[a][0] : "Không"; wearAura($("fMsg"), a);
+  $("auras").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.a === a));
+}
+$("auras").innerHTML = `<button type="button" class="none" role="radio" data-a="" aria-label="Không có aura"><i></i></button>` + Object.entries(AURAS).map(([k, v]) => `<button type="button" role="radio" data-a="${k}" aria-label="Aura ${v[0]}" class="${k === "rainbow" ? "rb" : ""}" style="--a:${v[1]}"><i></i></button>`).join("");
+$("auras").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { pickAura(b.dataset.a); if (AURA) chime([784, 1175]); } });
+pickAura("");
+/* pixel sparks rise around an open card that has an aura */
+let sparks = [], sparkOn = false;
+function auraSparks() {
+  if (sparkOn || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  sparkOn = true; let last = performance.now(), due = 0;
+  const step = now => {
+    const w = curId && LIST[cur], dt = Math.min(50, now - last); last = now;
+    if (!w || !w.a) { sparkOn = false; sparks = []; if (!animating) X.clearRect(0, 0, innerWidth, innerHeight); return; }
+    if (animating) { sparks = []; requestAnimationFrame(step); return; }
+    X.clearRect(0, 0, innerWidth, innerHeight);
+    const r = $("vCard").getBoundingClientRect(); due += dt;
+    while (due > 28) {
+      due -= 28; const side = Math.random();
+      const [x, y] = side < .4 ? [r.left + Math.random() * r.width, r.top - 6] : side < .7 ? [r.left - 6 - Math.random() * 8, r.top + Math.random() * r.height] : [r.right + 6 + Math.random() * 8, r.top + Math.random() * r.height];
+      sparks.push({ x, y, t: 0, L: 700 + Math.random() * 900, vx: (Math.random() - .5) * .02, vy: -.03 - Math.random() * .06, s: 3 + (Math.random() * 3 | 0) * 2, c: w.a === "rainbow" ? pick(FWC) : Math.random() < .25 ? "#fffbe8" : AURAS[w.a][1] });
+    }
+    sparks = sparks.filter(q => (q.t += dt) < q.L);
+    for (const q of sparks) {
+      q.x += q.vx * dt; q.y += q.vy * dt; const u = q.t / q.L, z = Math.max(1, Math.round(q.s * (1 - u * .6)));
+      if (q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom) continue;
+      X.globalAlpha = Math.min(1, u * 6) * (1 - u); X.fillStyle = q.c; X.fillRect(Math.round(q.x), Math.round(q.y), z, z);
+    }
+    X.globalAlpha = 1; requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 let store, PHOTO = "";
 async function compressImg(file) {
   const url = URL.createObjectURL(file);
@@ -1346,7 +1405,7 @@ $("fMsg").addEventListener("submit", async e => {
   await document.fonts.load('22px "VT323"').catch(() => {});
   const panel = panelParticles($("fMsg")), words = makeWords();
   animating = false;
-  const w = { name: NAME, msg: m, photo: PHOTO, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
+  const w = { name: NAME, msg: m, photo: PHOTO, a: AURA, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
   const dirty = badWords(NAME + " " + m).length > 0;
   w.flag = dirty || (!!PHOTO && !(OWNER && authed)); /* photos wait for the owner too */
   pendingKey = keyOf(w);
@@ -1355,14 +1414,14 @@ $("fMsg").addEventListener("submit", async e => {
   let failed = false, waits = false;
   store.add(w).then(r => {
     waits = !!(r && r.pending && w.photo && !dirty);
-    if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
+    if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, a: w.a, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
     if (!OWNER) markSent(); updateSentUI();
   }).catch(err => {
     failed = true; pendingKey = null; renderCards();
     if (err.code === "already-sent" || err.code === "permission-denied") { markSent(); updateSentUI(); toast(ALREADY); }
     else toast("Chưa gửi được lời chúc: " + (err.code || err.message));
   });
-  await runFX({ panel, words, color: w.c });
+  await runFX({ panel, words, color: w.c, aura: w.a }); pickAura("");
   $("msg").value = ""; $("cnt").textContent = "0"; clearPhoto();
   state("tree");
   if (!failed) toast(waits ? "Đã nhận thiệp! Mọi người sẽ thấy sau khi chủ cây duyệt ảnh ✦" : "Lời chúc của bạn đã được treo lên cây ✦");
@@ -1378,7 +1437,7 @@ function showCard(i) {
   cur = (i + LIST.length) % LIST.length; curId = LIST[cur].id;
   showExtras();
   const w = LIST[cur], im = $("vImg"), ld = $("vImgLd");
-  $("vCard").style.setProperty("--c", w.c);
+  $("vCard").style.setProperty("--c", w.c); wearAura($("vCard"), w.a); if (w.a) auraSparks();
   $("vFrom").textContent = w.name; $("vMsg").textContent = w.msg; $("vPos").textContent = `${cur + 1} / ${LIST.length}`;
   im.hidden = true; im.removeAttribute("src"); ld.textContent = "Đang tải ảnh..."; ld.hidden = !w.p;
   if (w.p) loadPhoto(w.p).then(d => { if (LIST[cur] !== w) return; if (d) { im.src = d; im.hidden = false; ld.hidden = true; } else ld.textContent = "Không tải được ảnh"; });
@@ -1776,7 +1835,7 @@ function renderMod() {
   const box = $("modBox");
   $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} mục đang chờ bạn duyệt (từ nhạy cảm hoặc có ảnh). Người gửi vẫn thấy trên máy họ, người khác thì không.` : pendLoaded ? "Không có gì chờ duyệt." : "Đang tải thiệp chờ duyệt...";
   $("modSign").hidden = authed;
-  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}">${w.w ? `<small>Trả lời thiệp của ${esc((LIST.find(x => x.id === w.w) || { name: "(đã xoá)" }).name)}</small>` : ""}<b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>${bw.length ? "Từ bị phát hiện: " + esc(bw.join(", ")) : w.p ? "Có ảnh đính kèm, cần bạn xem trước" : "Firebase chặn"}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">${w.w ? "Duyệt trả lời" : "Duyệt, cho lên cây"}</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
+  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}">${w.w ? `<small>Trả lời thiệp của ${esc((LIST.find(x => x.id === w.w) || { name: "(đã xoá)" }).name)}</small>` : ""}<b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>${bw.length ? "Từ bị phát hiện: " + esc(bw.join(", ")) : w.p ? "Có ảnh đính kèm, cần bạn xem trước" : "Firebase chặn"}${AURAS[w.a] ? " · Aura " + AURAS[w.a][0].toLowerCase() : ""}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">${w.w ? "Duyệt trả lời" : "Duyệt, cho lên cây"}</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
   box.querySelectorAll("img[data-p]").forEach(im => loadPhoto(im.dataset.p).then(d => { if (d) im.src = d; else im.remove(); }));
 }
 function startModeration() {
@@ -1830,7 +1889,7 @@ store.subscribe((list, fresh) => {
   /* the owner deleted this phone's card: it may send a new one */
   if (fresh && !OWNER && !animating && !LIST.some(isMine)) { try { localStorage.removeItem("christmast2026-sent"); } catch (e) {} }
   /* a new heart or reply only changes numbers, so the cards on the tree are left alone */
-  const now = LIST.map(w => w.id + w.c + (w.p ? 1 : 0)).join("|");
+  const now = LIST.map(w => w.id + w.c + w.a + (w.p ? 1 : 0)).join("|");
   if (now !== shape || pendingKey) { shape = now; renderCards(); }
   if ($("mList").classList.contains("on")) renderList();
   if (curId) {

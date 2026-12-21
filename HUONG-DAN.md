@@ -26,10 +26,10 @@ service cloud.firestore {
     }
     function validWish(id) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['name','msg','c','ts','p','k'])
+      return d.keys().hasOnly(['name','msg','c','ts','p','k','a'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 24
         && d.msg is string && d.msg.size() > 0 && d.msg.size() <= 200
-        && d.c is string && d.c.size() <= 9
+        && d.c is string && d.c.size() <= 9 && (!('a' in d) || (d.a is string && d.a.size() <= 8))
         && (!('p' in d) || d.p == d.get('k', id))
         && d.ts == request.time
         && ('k' in d ? (d.k is string && d.k.matches('^[A-Za-z0-9]{20}$') && id == d.name.replace('/', '-') + '_' + d.k)
@@ -231,6 +231,10 @@ Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm t
 - **Thả tim:** mỗi điện thoại thả được 1 tim cho mỗi thiệp, bấm lại để bỏ. Số tim nằm ở trường `h` của thiệp, danh sách máy đã thả nằm ở `likes`.
 - **Trả lời:** ai cũng trả lời được thiệp của nhau. Câu trả lời nằm ở `replies`. Có từ cấm thì vào `pending` chờ duyệt. Người có thiệp thấy số đỏ cạnh nút **Xem thiệp của bạn** khi có trả lời mới.
 - **Xoá thiệp ngay trên web:** ở chế độ chủ cây và đã đăng nhập Google, mở thiệp rồi bấm **Xoá thiệp này** hai lần. Ảnh và câu trả lời của thiệp cũng bị xoá, người gửi có thể gửi thiệp mới.
+
+## Aura của thiệp
+
+Ở bảng viết lời chúc, người gửi chọn 1 trong 7 màu aura (hoặc không). Màu lưu ở trường `a` của thiệp. Thiệp trên cây phát sáng nhẹ, mở ra thì vầng sáng và hạt pixel bay quanh lá thư. Thêm hoặc đổi màu ở `const AURAS` trong `index.html`.
 
 ## Nhạc
 
