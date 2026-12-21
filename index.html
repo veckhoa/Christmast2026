@@ -1032,6 +1032,7 @@ async function makeStore() {
           const rs = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", w.id)));
           const b = F.writeBatch(db);
           b.delete(F.doc(db, "wishes", w.id)); if (w.p) b.delete(F.doc(db, "photos", w.p));
+          const k = w.id.slice(-20); if (/^[A-Za-z0-9]{20}$/.test(k)) b.delete(F.doc(db, "devices", k)); /* the "already sent" mark of that phone */
           rs.docs.slice(0, 400).forEach(d => b.delete(d.ref));
           await b.commit();
         },
