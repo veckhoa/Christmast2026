@@ -1229,9 +1229,9 @@ let rt;
 addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (animating) return; build(); sizeFx(); renderCards(); }, 160); });
 
 /* ---------------- RECAP ----------------
-   Tự mở từ ngày 26/12 đến hết tháng 1. Xem trước bất cứ lúc nào: thêm ?recap vào cuối địa chỉ. */
+   Tự mở từ ngày 25/12 đến hết tháng 1. Xem trước bất cứ lúc nào: thêm ?recap vào cuối địa chỉ. */
 const RECAP_FORCE = new URLSearchParams(location.search).has("recap");
-function recapOpen() { const d = new Date(), m = d.getMonth(); return RECAP_FORCE || (m === 11 && d.getDate() >= 26) || m === 0; }
+function recapOpen() { const d = new Date(), m = d.getMonth(); return RECAP_FORCE || (m === 11 && d.getDate() >= 25) || m === 0; }
 const STOP = new Set("và là có cho của một những các được với nha nhé ạ á à ơi thì mà này đó cũng đã sẽ rất mình bạn tôi em anh chị cả mọi người nhau luôn thật hết lại ra vào trong ngoài nữa đi đến từ như để khi nào gì ai sao vậy thế hay hoặc nhưng còn chỉ mới đang vẫn rồi lắm quá thêm hơn nhất mỗi".split(" "));
 function recapStats() {
   const L = LIST.slice(), N = L.length;

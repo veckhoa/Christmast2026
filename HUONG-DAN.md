@@ -111,7 +111,7 @@ Mỗi điện thoại (trình duyệt) có một mã riêng, và thiệp đượ
 
 ## Recap sau Giáng sinh
 
-Từ **ngày 26/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc trên bên trái, và nút lớn ở màn hình đầu). Recap là chuỗi màn hình kiểu story, chạm để qua màn tiếp:
+Từ **ngày 25/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc trên bên trái, và nút lớn ở màn hình đầu). Recap là chuỗi màn hình kiểu story, chạm để qua màn tiếp:
 1. Tổng số thiệp, số người gửi, số ảnh.
 2. Giờ và ngày cây đông vui nhất.
 3. Những lời chúc được nhắc nhiều nhất (giáng sinh, an lành, sức khoẻ...).
