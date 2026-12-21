@@ -697,16 +697,18 @@ const norm = w => {
 };
 let FB_ERR = "";
 /* one card per phone: every phone gets its own id, and its card is saved under that id */
-const DEV = (() => {
+const newId = () => { const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", r = new Uint32Array(20); crypto.getRandomValues(r); return [...r].map(n => A[n % 62]).join(""); };
+let DEV = (() => {
   let id = ""; try { id = localStorage.getItem("christmast2026-id") || ""; } catch (e) {}
-  if (!/^[A-Za-z0-9]{20}$/.test(id)) {
-    const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", r = new Uint32Array(20); crypto.getRandomValues(r);
-    id = [...r].map(n => A[n % 62]).join(""); try { localStorage.setItem("christmast2026-id", id); } catch (e) {}
-  }
+  if (!/^[A-Za-z0-9]{20}$/.test(id)) { id = newId(); try { localStorage.setItem("christmast2026-id", id); } catch (e) {} }
   return id;
 })();
+/* owner mode: opened once with the secret link, this phone may send any number of cards */
+const OWNER_HASH = "8ea09d6d0f6614b1c79a455ede5f3839d08e298c6afe83c013794543e7fb6cc1";
+let OWNER = false;
+try { OWNER = localStorage.getItem("christmast2026-owner") === OWNER_HASH; } catch (e) {}
 const markSent = () => { try { localStorage.setItem("christmast2026-sent", "1"); } catch (e) {} };
-const hasSent = () => { let f = false; try { f = localStorage.getItem("christmast2026-sent") === "1"; } catch (e) {} return f || LIST.some(w => w.id === DEV); };
+const hasSent = () => { if (OWNER) return false; let f = false; try { f = localStorage.getItem("christmast2026-sent") === "1"; } catch (e) {} return f || LIST.some(w => w.id === DEV); };
 const ALREADY = "Bạn đã gửi thiệp rồi. Mỗi người chỉ gửi được 1 thiệp.";
 async function makeStore() {
   if (FIREBASE_CONFIG.projectId) {
@@ -974,7 +976,21 @@ function updateSentUI() {
   $("fName").hidden = sent;
   $("nameNote").textContent = sent ? "Bạn đã treo thiệp lên cây rồi. Mỗi người chỉ gửi được 1 thiệp." : "✦ Mỗi người chỉ gửi được 1 thiệp ✦";
   $("viewOnly").textContent = sent ? "Xem cây và thiệp của bạn →" : "Chỉ xem cây →";
+  if (OWNER) $("nameNote").textContent = "✦ Chế độ chủ cây: bạn gửi được nhiều thiệp ✦";
 }
+(async () => {
+  const q = new URLSearchParams(location.search), k = q.get("chu");
+  if (k === null) return;
+  q.delete("chu"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+  if (k === "tat") { OWNER = false; try { localStorage.removeItem("christmast2026-owner"); } catch (e) {} updateSentUI(); toast("Đã tắt chế độ chủ cây"); return; }
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k));
+    const h = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (h !== OWNER_HASH) return;
+    OWNER = true; try { localStorage.setItem("christmast2026-owner", h); } catch (e) {}
+    updateSentUI(); toast("Đã bật chế độ chủ cây: máy này gửi được nhiều thiệp");
+  } catch (e) {}
+})();
 $("addBtn").addEventListener("click", () => {
   if (hasSent()) {
     const i = LIST.findIndex(w => w.id === DEV), b = i >= 0 && cardsEl.querySelector(`.card[data-i="${i}"]`);
@@ -1026,9 +1042,10 @@ $("fMsg").addEventListener("submit", async e => {
   animating = false;
   const w = { name: NAME, msg: m, photo: PHOTO, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
   pendingKey = keyOf(w);
+  if (OWNER) DEV = newId(); /* every card from the owner gets its own id */
   state("anim");
   let failed = false;
-  store.add(w).then(() => { markSent(); updateSentUI(); }).catch(err => {
+  store.add(w).then(() => { if (!OWNER) markSent(); updateSentUI(); }).catch(err => {
     failed = true; pendingKey = null; renderCards();
     if (err.code === "already-sent" || err.code === "permission-denied") { markSent(); updateSentUI(); toast(ALREADY); }
     else toast("Chưa gửi được lời chúc: " + (err.code || err.message));
