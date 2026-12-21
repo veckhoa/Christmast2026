@@ -20,19 +20,21 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /wishes/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['name','msg','c','ts','p'])
+      allow create: if id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['name','msg','c','ts','p'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
         && request.resource.data.msg is string
         && request.resource.data.msg.size() > 0 && request.resource.data.msg.size() <= 200
         && request.resource.data.c is string && request.resource.data.c.size() <= 9
-        && (!('p' in request.resource.data) || (request.resource.data.p is string && request.resource.data.p.size() <= 40))
+        && (!('p' in request.resource.data) || request.resource.data.p == id)
         && request.resource.data.ts == request.time;
       allow update, delete: if false;
     }
     match /photos/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['d','ts'])
+      allow create: if id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['d','ts'])
         && request.resource.data.d is string
         && request.resource.data.d.size() <= 700000
         && request.resource.data.ts == request.time;
@@ -102,6 +104,10 @@ Bạn cũng có thể dùng bất kỳ trang tạo QR nào, dán địa chỉ we
 | Độ dài tên / lời chúc | `MAX_NAME`, `MAX_MSG` (nhớ sửa luôn số trong Rules) |
 | Lời chúc mẫu ở chế độ thử (hiện để trống) | `const SAMPLE = []` |
 | Tiêu đề trang | thẻ `<h1 class="title">` và `<h2>` |
+
+## Mỗi người 1 thiệp
+
+Mỗi điện thoại (trình duyệt) có một mã riêng, và thiệp được lưu đúng theo mã đó nên Firebase từ chối lần gửi thứ hai. Ai dùng trình duyệt khác, tab ẩn danh hoặc xoá dữ liệu trình duyệt thì vẫn gửi thêm được. Muốn chặn hoàn toàn thì phải bắt đăng nhập. Muốn cho một người gửi lại, hãy xoá thiệp của họ trong `wishes`: mã thiệp chính là mã máy của họ.
 
 ## Ngày và đêm
 
