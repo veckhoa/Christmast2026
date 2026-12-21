@@ -105,15 +105,17 @@ Cảnh tự cập nhật mỗi phút. Muốn xem thử giờ khác, thêm `?gio=
 
 ## Pháo hoa và hiệu ứng Giáng sinh
 
-- **Pháo hoa tự bắn** từ 17h ngày 24/12 đến hết ngày 25/12 (theo giờ trên điện thoại người xem). Khoảng 30 giây một lần, pháo hoa xếp thành chữ **MERRY CHRISTMAS** trên trời.
+- **Pháo hoa chỉ nổ khi chạm lên bầu trời** (web mở lên không tự bắn). Trong dịp Giáng sinh (từ 17h ngày 24/12 đến hết 25/12), lần chạm đầu tiên sẽ làm pháo hoa xếp thành chữ **MERRY CHRISTMAS**, sau đó cứ khoảng 12 giây chạm lại sẽ hiện chữ lần nữa.
 - **Xe tuần lộc của ông già Noel** bay ngang trời vào ban đêm (dịp Giáng sinh thì bay cả ban ngày), con tuần lộc đầu có mũi đỏ.
 - **Cực quang** xanh tím uốn lượn trên trời đêm.
-- **Chạm lên bầu trời** để tự bắn pháo hoa. Chạm xuống tuyết thì tóe ra tia sáng nhỏ.
+- Chạm xuống tuyết thì tóe ra tia sáng nhỏ.
+- **Mở thiệp:** phong bì bay ra giữa màn hình, mở nắp, lá thư trượt ra, phong bì tan thành bụi rồi lá thư hiện lên. Bấm ◀ ▶ hoặc vuốt để lá thư tan thành bụi và thiệp kế tiếp hiện ra.
+- **Gửi thiệp:** bảng nhập tan thành bụi, từng chữ trong lời chúc bay vào lá thư, rồi phong bì gập lại và bay lên cây.
 - Khi một thiệp mới được treo lên cây, kể cả thiệp người khác vừa gửi, chỗ đó sẽ lóe sáng.
 - Dòng chữ dưới tiêu đề đếm ngược số ngày đến Giáng sinh.
 
 **Xem thử ngay (demo):** thêm `?demo` vào cuối địa chỉ: https://veckhoa.github.io/Christmast2026/?demo
-Chế độ demo bật pháo hoa dày hơn, trời đêm, cực quang và xe tuần lộc bay thường xuyên. Lời chúc gửi ở chế độ demo vẫn lưu thật lên cây chung. Đừng dùng link có `?demo` để làm mã QR.
+Chế độ demo bật trời đêm, cực quang, xe tuần lộc bay thường xuyên, và chữ MERRY CHRISTMAS khi chạm trời. Lời chúc gửi ở chế độ demo vẫn lưu thật lên cây chung. Đừng dùng link có `?demo` để làm mã QR.
 
 ## Cách web hoạt động
 
