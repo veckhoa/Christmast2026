@@ -919,7 +919,7 @@ async function makeStore() {
       const authReady = (async () => { A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`); auth = A.getAuth(app); A.getRedirectResult(auth).catch(() => {}); return auth; })();
       return {
         demo: false,
-        subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })), !snap.metadata.fromCache), e => toast("Lỗi tải lời chúc: " + e.code)); },
+        subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), { includeMetadataChanges: true }, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })), !snap.metadata.fromCache), e => toast("Lỗi tải lời chúc: " + e.code)); },
         async add(w) {
           const id = wishId(w.name), lock = F.doc(db, "devices", DEV);
           if (!w.flag && (await F.getDoc(F.doc(db, "wishes", DEV))).exists()) throw { code: "already-sent" };
