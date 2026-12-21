@@ -1832,13 +1832,13 @@ store.subscribe((list, fresh) => {
   /* a new heart or reply only changes numbers, so the cards on the tree are left alone */
   const now = LIST.map(w => w.id + w.c + (w.p ? 1 : 0)).join("|");
   if (now !== shape || pendingKey) { shape = now; renderCards(); }
-  updateSentUI();
   if ($("mList").classList.contains("on")) renderList();
   if (curId) {
     const i = LIST.findIndex(w => w.id === curId);
     if (i >= 0) { cur = i; paintLike(); if (isMine(LIST[i]) && LIST[i].r) { const s = jget("christmast2026-rseen", {}); s[curId] = LIST[i].r; jset("christmast2026-rseen", s); } }
     else if (!animating) { closeView(); toast("Thiệp này vừa được gỡ khỏi cây"); }
   }
+  updateSentUI();
 });
 { const m = jget(mineKey, null);
   if (m && !OWNER) store.turnedDown().then(no => {
