@@ -885,8 +885,12 @@ async function makeStore() {
         },
         async signIn() {
           await authReady; const p = new A.GoogleAuthProvider();
-          try { await A.signInWithPopup(auth, p); }
-          catch (e) { if (/popup|environment/.test(e.code || "")) await A.signInWithRedirect(auth, p); else throw e; }
+          try { await A.signInWithPopup(auth, p); } /* redirect sign-in is lost on Safari, so only the pop-up is used */
+          catch (e) {
+            if (/closed-by-user|cancelled/.test(e.code || "")) return;
+            if (/popup|environment/.test(e.code || "")) throw { message: "trình duyệt đang chặn cửa sổ đăng nhập. Hãy mở link bằng Safari hoặc Chrome và cho phép cửa sổ bật lên" };
+            throw e;
+          }
         },
         async signOut() { await authReady; return A.signOut(auth); },
         async onAuth(cb) { await authReady; A.onAuthStateChanged(auth, cb); },
@@ -1468,7 +1472,7 @@ function updateRecapUI() { const on = recapOpen(); $("recapBtn").hidden = !on; $
 updateRecapUI();
 
 /* owner: review cards that contain banned words */
-let PENDING = [], unwatch = null, authed = false;
+let PENDING = [], unwatch = null, authed = false, pendLoaded = false;
 function hl(text, words) {
   let h = esc(text);
   for (const w of words.sort((a, b) => b.length - a.length)) h = h.replace(new RegExp(rxEsc(esc(w)), "giu"), m => `<mark>${m}</mark>`);
@@ -1477,7 +1481,7 @@ function hl(text, words) {
 function renderMod() {
   $("modN").textContent = PENDING.length || "";
   const box = $("modBox");
-  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} thiệp có từ ngữ nhạy cảm đang chờ bạn duyệt. Người gửi vẫn thấy thiệp trên máy họ, người khác thì không.` : "Không có thiệp nào chờ duyệt.";
+  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} thiệp có từ ngữ nhạy cảm đang chờ bạn duyệt. Người gửi vẫn thấy thiệp trên máy họ, người khác thì không.` : pendLoaded ? "Không có thiệp nào chờ duyệt." : "Đang tải thiệp chờ duyệt...";
   $("modSign").hidden = authed;
   box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}"><b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>Từ bị phát hiện: ${esc(bw.join(", ") || "Firebase chặn")}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">Duyệt, cho lên cây</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
   box.querySelectorAll("img[data-p]").forEach(im => loadPhoto(im.dataset.p).then(d => { if (d) im.src = d; else im.remove(); }));
@@ -1486,9 +1490,9 @@ function startModeration() {
   if (!OWNER || unwatch) return;
   $("modBtn").hidden = false;
   store.onAuth(u => {
-    authed = !!u;
+    authed = !!u; pendLoaded = false;
     if (unwatch) { unwatch(); unwatch = null; }
-    if (u) unwatch = store.watchPending(list => { PENDING = list; renderMod(); }, e => { authed = false; renderMod(); $("modInfo").textContent = "Tài khoản " + (u.email || "") + " không có quyền duyệt. Hãy đăng nhập bằng tài khoản Google của chủ cây."; $("modSign").hidden = false; store.signOut(); });
+    if (u) unwatch = store.watchPending(list => { PENDING = list; pendLoaded = true; renderMod(); }, e => { authed = false; renderMod(); $("modInfo").textContent = "Tài khoản " + (u.email || "") + " không có quyền duyệt. Hãy đăng nhập bằng tài khoản Google của chủ cây."; $("modSign").hidden = false; store.signOut(); });
     renderMod();
   });
 }
