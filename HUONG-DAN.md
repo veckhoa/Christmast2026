@@ -48,10 +48,10 @@ service cloud.firestore {
     }
     match /wishes/{id} {
       allow read: if true;
-      allow create: if validWish(id) && (isOwner()
-        || (!bad(request.resource.data.name) && !bad(request.resource.data.msg)
-            && !exists(/databases/$(database)/documents/pending/$(id))
-            && onePerPhone(id)));
+      allow create: if isOwner() || (validWish(id)
+        && !bad(request.resource.data.name) && !bad(request.resource.data.msg)
+        && !exists(/databases/$(database)/documents/pending/$(id))
+        && onePerPhone(id));
       allow delete: if isOwner();
       allow update: if false;
     }
@@ -63,12 +63,12 @@ service cloud.firestore {
     }
     match /devices/{k} {
       allow get: if true;
-      allow create: if lockOk(k)
+      allow create: if isOwner() || (lockOk(k)
         && !exists(/databases/$(database)/documents/wishes/$(k))
-        && !exists(/databases/$(database)/documents/pending/$(k));
-      allow update: if lockOk(k)
+        && !exists(/databases/$(database)/documents/pending/$(k)));
+      allow update: if isOwner() || (lockOk(k)
         && !exists(/databases/$(database)/documents/wishes/$(resource.data.w))
-        && !exists(/databases/$(database)/documents/pending/$(resource.data.w));
+        && !exists(/databases/$(database)/documents/pending/$(resource.data.w)));
       allow delete: if isOwner();
     }
     match /photos/{id} {
@@ -151,6 +151,8 @@ Bạn cũng có thể dùng bất kỳ trang tạo QR nào, dán địa chỉ we
 ## Mỗi người 1 thiệp
 
 Mỗi điện thoại (trình duyệt) có một mã riêng. Trong Firebase, document của thiệp tên là `tên người gửi_mã máy`, ví dụ `Khánh Ngọc_a1B2...`, nên tìm theo tên được. Phần mã máy giúp hai người trùng tên không bị đụng nhau. Collection `devices` ghi máy nào đã gửi thiệp nào để Firebase từ chối lần gửi thứ hai, kể cả khi đổi tên.
+
+Thiệp cũ mang mã ngẫu nhiên sẽ tự đổi sang tên người gửi khi chủ cây mở web và đã đăng nhập Google.
 
 Muốn cho một người gửi lại, hãy xoá thiệp của họ trong `wishes`, không cần đụng tới `devices`. Ai dùng trình duyệt khác, tab ẩn danh hoặc xoá dữ liệu trình duyệt thì vẫn gửi thêm được.
 

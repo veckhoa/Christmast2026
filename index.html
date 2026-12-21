@@ -821,7 +821,7 @@ window.badWords = badWords; /* để kiểm tra nhanh trong console */
 const mineKey = "christmast2026-mine";
 function withMine(list) {
   let m = null; try { m = JSON.parse(localStorage.getItem(mineKey) || "null"); } catch (e) {}
-  if (m && m.id && !list.some(w => w.id === m.id)) list.push(m);
+  if (m && m.id && !list.some(w => w.id === m.id || w.id.endsWith("_" + m.id))) list.push(m);
   return list;
 }
 
@@ -898,6 +898,17 @@ async function makeStore() {
         async approve(it) {
           const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p; if (it.k) doc.k = it.k;
           await F.setDoc(F.doc(db, "wishes", it.id), doc); await F.deleteDoc(F.doc(db, "pending", it.id));
+        },
+        /* cards saved under the old random id: save each again as "name_id" and drop the old copy, all in one step */
+        async tidyNames() {
+          const snap = await F.getDocs(col); let n = 0;
+          for (const d of snap.docs) {
+            const w = d.data(); if (!/^[A-Za-z0-9]{20}$/.test(d.id) || !w.ts || !w.name) continue;
+            const id = w.name.replace(/\//g, "-") + "_" + d.id, b = F.writeBatch(db);
+            b.set(F.doc(db, "wishes", id), { ...w, k: d.id }); b.set(F.doc(db, "devices", d.id), { w: id }); b.delete(d.ref);
+            await b.commit(); n++;
+          }
+          return n;
         },
         async reject(it) { await F.deleteDoc(F.doc(db, "pending", it.id)); if (it.p) await F.deleteDoc(F.doc(db, "photos", it.p)).catch(() => {}); },
         async getPhoto(id) { const snap = await F.getDoc(F.doc(db, "photos", id)); return snap.exists() ? snap.data().d : null; }
@@ -1492,7 +1503,7 @@ function startModeration() {
   store.onAuth(u => {
     authed = !!u; pendLoaded = false;
     if (unwatch) { unwatch(); unwatch = null; }
-    if (u) unwatch = store.watchPending(list => { PENDING = list; pendLoaded = true; renderMod(); }, e => { authed = false; renderMod(); $("modInfo").textContent = "Tài khoản " + (u.email || "") + " không có quyền duyệt. Hãy đăng nhập bằng tài khoản Google của chủ cây."; $("modSign").hidden = false; store.signOut(); });
+    if (u) unwatch = store.watchPending(list => { PENDING = list; if (!pendLoaded && store.tidyNames) store.tidyNames().catch(e => console.warn(e)); pendLoaded = true; renderMod(); }, e => { authed = false; renderMod(); $("modInfo").textContent = "Tài khoản " + (u.email || "") + " không có quyền duyệt. Hãy đăng nhập bằng tài khoản Google của chủ cây."; $("modSign").hidden = false; store.signOut(); });
     renderMod();
   });
 }
