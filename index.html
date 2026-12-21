@@ -71,6 +71,9 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 #picX{position:absolute;top:-14px;right:-14px;width:30px;height:30px;border:0;background:var(--edge);color:#ffe9a6;font-size:16px;cursor:pointer}
 .screen{overflow-y:auto}
 .brand{margin:0 0 -10px;color:#ffe9a6;font-size:24px;letter-spacing:2px;text-shadow:2px 2px 0 #2f4f9a}
+.once{margin:-8px 0 0;color:#ffe9a6;font-size:21px;text-align:center;text-shadow:2px 2px 0 #2f4f9a}
+.warn{margin:10px 0 0;padding:6px 10px;background:#fff0c4;color:#7a3b12;font-size:19px;line-height:1.1;box-shadow:0 0 0 2px #e0a52b}
+.warn b{font-weight:400;color:#c8323c}
 .link{background:none;border:0;color:#fff;font-size:24px;min-height:44px;padding:0 10px;text-shadow:2px 2px 0 #2f4f9a;cursor:pointer}
 .shake{animation:shk .3s steps(4)}
 @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -83,6 +86,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
     <input class="field" id="name" maxlength="24" placeholder="Nhập tên..." enterkeyhint="next" autocapitalize="words">
     <button class="btn" type="submit">Tiếp tục ▶</button>
   </form>
+  <p class="once" id="nameNote">✦ Mỗi người chỉ gửi được 1 thiệp ✦</p>
   <button class="link" id="viewOnly" type="button">Chỉ xem cây →</button>
 </section>
 
@@ -96,6 +100,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
       <label class="btn ghost sm" for="pic" id="picBtn">+ Đính kèm ảnh</label>
       <div id="picPrev" hidden><img id="picImg" alt="Ảnh đính kèm"><button type="button" id="picX" aria-label="Bỏ ảnh">✕</button></div>
     </div>
+    <p class="warn">Lưu ý: mỗi người chỉ gửi được <b>1 thiệp</b>, gửi rồi thì không sửa hay gửi lại được.</p>
     <div class="row">
       <button class="btn ghost" type="button" id="back">◀</button>
       <button class="btn" type="submit" style="flex:3">Treo lên cây ✦</button>
@@ -691,6 +696,18 @@ const norm = w => {
   return { id: w.id, name, msg, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
+/* one card per phone: every phone gets its own id, and its card is saved under that id */
+const DEV = (() => {
+  let id = ""; try { id = localStorage.getItem("christmast2026-id") || ""; } catch (e) {}
+  if (!/^[A-Za-z0-9]{20}$/.test(id)) {
+    const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", r = new Uint32Array(20); crypto.getRandomValues(r);
+    id = [...r].map(n => A[n % 62]).join(""); try { localStorage.setItem("christmast2026-id", id); } catch (e) {}
+  }
+  return id;
+})();
+const markSent = () => { try { localStorage.setItem("christmast2026-sent", "1"); } catch (e) {} };
+const hasSent = () => { let f = false; try { f = localStorage.getItem("christmast2026-sent") === "1"; } catch (e) {} return f || LIST.some(w => w.id === DEV); };
+const ALREADY = "Bạn đã gửi thiệp rồi. Mỗi người chỉ gửi được 1 thiệp.";
 async function makeStore() {
   if (FIREBASE_CONFIG.projectId) {
     try {
@@ -702,13 +719,15 @@ async function makeStore() {
         demo: false,
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
         async add(w) {
+          const ref = F.doc(db, "wishes", DEV);
+          if ((await F.getDoc(ref)).exists()) throw { code: "already-sent" };
           const doc = { name: w.name, msg: w.msg, c: w.c, ts: F.serverTimestamp() };
           if (w.photo) {
-            try { const ref = await F.addDoc(F.collection(db, "photos"), { d: w.photo, ts: F.serverTimestamp() }); doc.p = ref.id; }
+            try { await F.setDoc(F.doc(db, "photos", DEV), { d: w.photo, ts: F.serverTimestamp() }); doc.p = DEV; }
             catch (e) { toast("Ảnh chưa lưu được, lời chúc vẫn được treo lên cây"); }
           }
-          try { return await F.addDoc(col, doc); }
-          catch (e) { if (!doc.p) throw e; delete doc.p; return F.addDoc(col, doc); }
+          try { return await F.setDoc(ref, doc); }
+          catch (e) { if (!doc.p || e.code !== "permission-denied") throw e; delete doc.p; return F.setDoc(ref, doc); }
         },
         async getPhoto(id) { const snap = await F.getDoc(F.doc(db, "photos", id)); return snap.exists() ? snap.data().d : null; }
       };
@@ -722,7 +741,8 @@ async function makeStore() {
     demo: true,
     subscribe(cb) { subs.push(cb); cb(list.slice()); },
     async add(w) {
-      const it = { id: "l" + Date.now(), name: w.name, msg: w.msg, c: w.c };
+      if (list.some(x => x.id === DEV)) throw { code: "already-sent" };
+      const it = { id: DEV, name: w.name, msg: w.msg, c: w.c };
       if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
       list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
     },
@@ -938,6 +958,7 @@ $("name").value = NAME;
 
 $("fName").addEventListener("submit", e => {
   e.preventDefault();
+  if (hasSent()) { toast(ALREADY); return; }
   const n = $("name").value.trim().replace(/\s+/g, " ").slice(0, MAX_NAME);
   if (!n) { shake($("fName")); $("name").focus(); return; }
   NAME = n; try { localStorage.setItem("noel-name", n); } catch (e) {}
@@ -947,7 +968,19 @@ $("fName").addEventListener("submit", e => {
 $("viewOnly").addEventListener("click", async () => { state("anim"); await runFX({}); state("tree"); });
 $("back").addEventListener("click", () => state(treeShowAt ? "tree" : "name"));
 $("msg").addEventListener("input", () => { $("cnt").textContent = $("msg").value.length; });
+function updateSentUI() {
+  const sent = hasSent();
+  $("addBtn").textContent = sent ? "Xem thiệp của bạn" : "+ Viết lời chúc";
+  $("fName").hidden = sent;
+  $("nameNote").textContent = sent ? "Bạn đã treo thiệp lên cây rồi. Mỗi người chỉ gửi được 1 thiệp." : "✦ Mỗi người chỉ gửi được 1 thiệp ✦";
+  $("viewOnly").textContent = sent ? "Xem cây và thiệp của bạn →" : "Chỉ xem cây →";
+}
 $("addBtn").addEventListener("click", () => {
+  if (hasSent()) {
+    const i = LIST.findIndex(w => w.id === DEV), b = i >= 0 && cardsEl.querySelector(`.card[data-i="${i}"]`);
+    if (b) openCardFX(i, b); else toast(ALREADY);
+    return;
+  }
   if (!NAME) { state("name"); return; }
   $("wHead").textContent = `Gửi lời chúc, ${NAME}!`; state("write"); setTimeout(() => $("msg").focus(), 60);
 });
@@ -982,6 +1015,7 @@ $("picX").addEventListener("click", clearPhoto);
 $("fMsg").addEventListener("submit", async e => {
   e.preventDefault();
   if (animating) return;
+  if (hasSent()) { toast(ALREADY); state(treeShowAt ? "tree" : "name"); return; }
   const m = $("msg").value.trim().replace(/\n{3,}/g, "\n\n").slice(0, MAX_MSG);
   if (!m) { shake($("fMsg")); $("msg").focus(); return; }
   if (document.activeElement) document.activeElement.blur();
@@ -993,11 +1027,17 @@ $("fMsg").addEventListener("submit", async e => {
   const w = { name: NAME, msg: m, photo: PHOTO, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
   pendingKey = keyOf(w);
   state("anim");
-  store.add(w).catch(err => { pendingKey = null; renderCards(); toast("Chưa gửi được lời chúc: " + (err.code || err.message)); });
+  let failed = false;
+  store.add(w).then(() => { markSent(); updateSentUI(); }).catch(err => {
+    failed = true; pendingKey = null; renderCards();
+    if (err.code === "already-sent" || err.code === "permission-denied") { markSent(); updateSentUI(); toast(ALREADY); }
+    else toast("Chưa gửi được lời chúc: " + (err.code || err.message));
+  });
   await runFX({ panel, words, color: w.c });
   $("msg").value = ""; $("cnt").textContent = "0"; clearPhoto();
   state("tree");
-  toast("Lời chúc của bạn đã được treo lên cây ✦");
+  if (!failed) toast("Lời chúc của bạn đã được treo lên cây ✦");
+  updateSentUI();
 });
 
 /* view a card */
@@ -1117,7 +1157,8 @@ build(); sizeFx(); requestAnimationFrame(loop);
 state("name");
 store = await makeStore();
 if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
-store.subscribe(list => { LIST = list.map(norm); renderCards(); });
+store.subscribe(list => { LIST = list.map(norm); renderCards(); updateSentUI(); });
+updateSentUI();
 </script>
 </body>
 </html>
