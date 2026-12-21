@@ -125,6 +125,20 @@ body[data-st=tree] .tree-ui{display:block}
 #bot .row{justify-content:center;gap:16px}
 #bot .row .btn{flex:none}
 #listBtn{min-width:0!important}
+#modBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:16px;pointer-events:auto}
+#recapBtn:not([hidden]) ~ #modBtn{top:calc(env(safe-area-inset-top) + 72px)}
+#modBtn[hidden]{display:none}
+#modN:not(:empty){display:inline-block;margin-left:6px;padding:0 6px;background:#c8323c;color:#fff}
+.minfo{margin:8px 0 0;font-size:19px;line-height:1.15;color:#6b5636}
+#modBox{margin-top:10px;overflow:auto;flex:1;min-height:80px}
+.mitem{padding:10px 0;border-bottom:2px dashed var(--paper2)}
+.mitem b{font-weight:400;font-size:24px;color:var(--c,#c8323c)}
+.mitem p{margin:4px 0;font-size:21px;line-height:1.15;overflow-wrap:anywhere;white-space:pre-line}
+.mitem mark{background:#ffb3b3;color:#7a1010}
+.mitem small{display:block;font-size:17px;color:#a23a3a}
+.mitem img{display:block;max-width:100%;max-height:30vh;margin:6px 0;box-shadow:0 0 0 3px var(--edge)}
+.mitem .row{gap:10px;margin-top:6px}
+.mitem .btn{margin:0;width:auto;flex:1}
 .lpanel{display:flex;flex-direction:column;max-height:calc(100svh - 48px)}
 #lBox{margin-top:12px;overflow:auto;flex:1;min-height:120px;-webkit-overflow-scrolling:touch}
 #lBox button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 4px;border:0;border-bottom:2px dashed var(--paper2);background:none;text-align:left;font-size:22px;color:var(--ink);cursor:pointer}
@@ -142,6 +156,7 @@ body[data-st=tree] .tree-ui{display:block}
   <p id="badge" hidden>Chế độ thử: lời chúc chỉ lưu trên máy này</p>
   <button class="btn sm" id="qrBtn" type="button" aria-label="Mã QR">QR</button>
   <button class="btn sm" id="recapBtn" type="button" hidden>Recap</button>
+  <button class="btn sm ghost" id="modBtn" type="button" hidden>Duyệt<span id="modN"></span></button>
 </header>
 <footer id="bot" class="tree-ui">
   <div class="row"><button class="btn ghost" id="listBtn" type="button" aria-label="Danh sách thiệp">☰ Thiệp</button><button class="btn" id="addBtn" type="button">+ Viết lời chúc</button></div>
@@ -190,6 +205,15 @@ body[data-st=tree] .tree-ui{display:block}
       <span id="vPos"></span>
       <button class="btn ghost sm" id="vNext" type="button" aria-label="Thiệp sau">▶</button>
     </div>
+  </div>
+</div>
+<div class="modal" id="mMod" role="dialog" aria-modal="true" aria-labelledby="mT">
+  <div class="panel px letter lpanel">
+    <button class="x" id="mX" type="button" aria-label="Đóng">✕</button>
+    <p class="head" id="mT">Thiệp chờ duyệt</p>
+    <p class="minfo" id="modInfo"></p>
+    <button class="btn" id="modSign" type="button" hidden>Đăng nhập Google để duyệt</button>
+    <div id="modBox"></div>
   </div>
 </div>
 <div class="modal" id="mList" role="dialog" aria-modal="true" aria-labelledby="lT">
@@ -773,10 +797,38 @@ function renderCards() {
 }
 function cardsOn() { cardsReady = true; cardsEl.classList.add("ready"); }
 
+/* ---------------- MODERATION ----------------
+   Thiệp có từ cấm không lên cây ngay: nó vào hàng chờ duyệt, chỉ chủ cây thấy.
+   Người gửi vẫn thấy thiệp của mình trên máy họ, nên không biết thiệp đang chờ.
+   STRONG: từ tục, Firebase cũng chặn (sửa ở đây thì sửa luôn quy tắc Firebase).
+   SOFT: từ nhạy cảm, chỉ web kiểm tra. ALLOW: cụm từ vô hại được bỏ qua. */
+const STRONG = ["đụ má", "đụ mẹ", "địt mẹ", "địt", "đụ", "đéo", "đếch", "đĩ", "điếm", "lồn", "cặc", "buồi", "dái", "cứt", "nứng", "chịch", "xoạc", "vãi lồn", "vãi cả lồn", "đù má", "đù mẹ", "du ma", "du me", "dit me", "dume", "đmm", "dmm", "đm", "dm", "đcm", "dcm", "cđm", "cdm", "đkm", "dkm", "đcmm", "dcmm", "cmm", "clm", "cl", "cc", "cxc", "cak", "loz", "lz", "lìn", "vl", "vcl", "vkl", "vloz", "vcc", "vclm", "djt", "đjt", "dit", "fuck", "fucking", "fck", "shit", "bitch", "dick", "pussy", "cock", "cunt", "porn", "sex", "xxx", "asshole"];
+const SOFT = ["bầu", "phụng", "thằng ngu", "con ngu", "ngu như chó", "ngu", "đần", "óc chó", "thằng chó", "con chó", "chó má", "chó chết", "đồ chó", "mẹ mày", "bố mày", "má mày", "cha mày", "con mẹ mày", "khốn nạn", "mất dạy", "súc vật", "súc sinh", "đồ điên", "biến thái", "dâm", "dâm dục", "phò", "cave", "đĩ điếm", "bú cu", "thiểu năng", "chết đi", "tự tử", "bê đê", "pê đê", "pede", "bóng lộ", "xăng pha nhớt", "bắc kỳ", "parky", "nam kỳ", "namkiki", "tàu khựa", "khựa", "mọi rợ", "ba que", "3 que", "bò đỏ", "phản động"];
+const ALLOW = ["bầu trời", "bầu bạn", "bầu không khí", "ngủ ngon"];
+const rxEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const reOf = list => new RegExp(`(^|[^\\p{L}\\p{N}])(${list.slice().sort((a, b) => b.length - a.length).map(rxEsc).join("|")})(?=[^\\p{L}\\p{N}]|$)`, "gu");
+const RE_STRONG = reOf(STRONG), RE_SOFT = reOf(SOFT), RE_MASK = /(^|[^\p{L}\p{N}])(l[*._\-]+n|c[*._\-]+c|đ[*._\-]+[tm]|đ\*+|d[*._\-]+m|f[*._\-]+k)(?=[^\p{L}\p{N}]|$)/gu;
+function badWords(text) {
+  let t = String(text).toLowerCase().normalize("NFC");
+  for (const a of ALLOW) t = t.split(a).join(" ");
+  const hits = new Set();
+  for (const re of [RE_STRONG, RE_SOFT, RE_MASK]) for (const m of t.matchAll(re)) hits.add(m[2]);
+  const compact = t.replace(/[^\p{L}]/gu, "");
+  for (const w of ["lồn", "cặc", "buồi", "địtmẹ", "đụmá", "đéo"]) if (compact.includes(w)) hits.add(w);
+  return [...hits];
+}
+window.badWords = badWords; /* để kiểm tra nhanh trong console */
+const mineKey = "christmast2026-mine";
+function withMine(list) {
+  let m = null; try { m = JSON.parse(localStorage.getItem(mineKey) || "null"); } catch (e) {}
+  if (m && m.id && !list.some(w => w.id === m.id)) list.push(m);
+  return list;
+}
+
 /* ---------------- STORE: Firebase or demo ---------------- */
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
-  const t = w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0;
+  const t = w.t || (w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0);
   return { id: w.id, t, name, msg, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
@@ -805,20 +857,38 @@ async function makeStore() {
       try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
       catch (e) { db = F.getFirestore(app); }
       const col = F.collection(db, "wishes");
+      let A = null, auth = null;
+      const authReady = (async () => { A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`); auth = A.getAuth(app); A.getRedirectResult(auth).catch(() => {}); return auth; })();
       return {
         demo: false,
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
         async add(w) {
-          const ref = F.doc(db, "wishes", DEV);
-          if ((await F.getDoc(ref)).exists()) throw { code: "already-sent" };
+          if (!w.flag && (await F.getDoc(F.doc(db, "wishes", DEV))).exists()) throw { code: "already-sent" };
           const doc = { name: w.name, msg: w.msg, c: w.c, ts: F.serverTimestamp() };
           if (w.photo) {
             try { await F.setDoc(F.doc(db, "photos", DEV), { d: w.photo, ts: F.serverTimestamp() }); doc.p = DEV; }
             catch (e) { toast("Ảnh chưa lưu được, lời chúc vẫn được treo lên cây"); }
           }
-          try { return await F.setDoc(ref, doc); }
-          catch (e) { if (!doc.p || e.code !== "permission-denied") throw e; delete doc.p; return F.setDoc(ref, doc); }
+          if (!w.flag) {
+            try { await F.setDoc(F.doc(db, "wishes", DEV), doc); return { pending: false }; }
+            catch (e) { if (e.code !== "permission-denied") throw e; } /* Firebase found a banned word: send it for review */
+          }
+          await F.setDoc(F.doc(db, "pending", DEV), doc);
+          return { pending: true };
         },
+        async signIn() {
+          await authReady; const p = new A.GoogleAuthProvider();
+          try { await A.signInWithPopup(auth, p); }
+          catch (e) { if (/popup|environment/.test(e.code || "")) await A.signInWithRedirect(auth, p); else throw e; }
+        },
+        async signOut() { await authReady; return A.signOut(auth); },
+        async onAuth(cb) { await authReady; A.onAuthStateChanged(auth, cb); },
+        watchPending(cb, err) { return F.onSnapshot(F.query(F.collection(db, "pending"), F.orderBy("ts", "asc")), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), err); },
+        async approve(it) {
+          const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p;
+          await F.setDoc(F.doc(db, "wishes", it.id), doc); await F.deleteDoc(F.doc(db, "pending", it.id));
+        },
+        async reject(it) { await F.deleteDoc(F.doc(db, "pending", it.id)); if (it.p) await F.deleteDoc(F.doc(db, "photos", it.p)).catch(() => {}); },
         async getPhoto(id) { const snap = await F.getDoc(F.doc(db, "photos", id)); return snap.exists() ? snap.data().d : null; }
       };
     } catch (e) { console.error(e); FB_ERR = String(e && (e.code || e.message) || e); toast("Không kết nối được Firebase, đang dùng chế độ thử"); }
@@ -826,16 +896,24 @@ async function makeStore() {
   const K = "christmast2026-demo"; let list = null;
   try { list = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   if (!Array.isArray(list)) list = SAMPLE.map((w, i) => ({ id: "s" + i, ...w }));
-  const subs = [], PH = {}, emit = () => subs.forEach(f => f(list.slice()));
+  const subs = [], PH = {}, emit = () => subs.forEach(f => f(list.slice())), pendSubs = [];
+  let PEND = []; try { PEND = JSON.parse(localStorage.getItem(K + "-pending") || "[]"); } catch (e) {}
+  const savePend = () => { try { localStorage.setItem(K + "-pending", JSON.stringify(PEND)); } catch (e) {} };
   return {
     demo: true,
     subscribe(cb) { subs.push(cb); cb(list.slice()); },
     async add(w) {
-      if (list.some(x => x.id === DEV)) throw { code: "already-sent" };
+      if (list.some(x => x.id === DEV) || PEND.some(x => x.id === DEV)) throw { code: "already-sent" };
       const it = { id: DEV, name: w.name, msg: w.msg, c: w.c, ts: Date.now() };
       if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
+      if (w.flag) { PEND.push(it); savePend(); pendSubs.forEach(f => f(PEND.slice())); return { pending: true }; }
       list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
+      return { pending: false };
     },
+    async signIn() {}, async signOut() {}, async onAuth(cb) { cb({ email: "demo" }); },
+    watchPending(cb) { pendSubs.push(cb); cb(PEND.slice()); return () => {}; },
+    async approve(it) { PEND = PEND.filter(x => x.id !== it.id); savePend(); list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} emit(); pendSubs.forEach(f => f(PEND.slice())); },
+    async reject(it) { PEND = PEND.filter(x => x.id !== it.id); savePend(); pendSubs.forEach(f => f(PEND.slice())); },
     async getPhoto(id) { if (PH[id]) return PH[id]; try { return localStorage.getItem(K + "-" + id); } catch (e) { return null; } }
   };
 }
@@ -1076,7 +1154,7 @@ function updateSentUI() {
     const h = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
     if (h !== OWNER_HASH) return;
     OWNER = true; try { localStorage.setItem("christmast2026-owner", h); } catch (e) {}
-    updateSentUI(); toast("Đã bật chế độ chủ cây: máy này gửi được nhiều thiệp");
+    updateSentUI(); toast("Đã bật chế độ chủ cây: máy này gửi được nhiều thiệp"); if (store) startModeration();
   } catch (e) {}
 })();
 $("addBtn").addEventListener("click", () => {
@@ -1129,11 +1207,15 @@ $("fMsg").addEventListener("submit", async e => {
   const panel = panelParticles($("fMsg")), words = makeWords();
   animating = false;
   const w = { name: NAME, msg: m, photo: PHOTO, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
+  w.flag = badWords(NAME + " " + m).length > 0;
   pendingKey = keyOf(w);
   if (OWNER) DEV = newId(); /* every card from the owner gets its own id */
   state("anim");
   let failed = false;
-  store.add(w).then(() => { if (!OWNER) markSent(); updateSentUI(); }).catch(err => {
+  store.add(w).then(r => {
+    if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: DEV, name: w.name, msg: w.msg, c: w.c, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
+    if (!OWNER) markSent(); updateSentUI();
+  }).catch(err => {
     failed = true; pendingKey = null; renderCards();
     if (err.code === "already-sent" || err.code === "permission-denied") { markSent(); updateSentUI(); toast(ALREADY); }
     else toast("Chưa gửi được lời chúc: " + (err.code || err.message));
@@ -1231,12 +1313,12 @@ cardsEl.addEventListener("click", e => { const b = e.target.closest(".card"); if
 $("vX").addEventListener("click", closeView);
 $("vPrev").addEventListener("click", () => swapCard(-1));
 $("vNext").addEventListener("click", () => swapCard(1));
-for (const id of ["mView", "mQR", "mList"]) $(id).addEventListener("click", e => { if (e.target.id === id) id === "mView" ? closeView() : closeM(id); });
+for (const id of ["mView", "mQR", "mList", "mMod"]) $(id).addEventListener("click", e => { if (e.target.id === id) id === "mView" ? closeView() : closeM(id); });
 let sx = null;
 $("vCard").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
 $("vCard").addEventListener("touchend", e => { if (sx == null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) swapCard(d < 0 ? 1 : -1); sx = null; });
 addEventListener("keydown", e => {
-  if (e.key === "Escape") { if ($("mView").classList.contains("on")) closeView(); closeM("mQR"); closeM("mList"); }
+  if (e.key === "Escape") { if ($("mView").classList.contains("on")) closeView(); closeM("mQR"); closeM("mList"); closeM("mMod"); }
   if ($("mView").classList.contains("on")) { if (e.key === "ArrowLeft") swapCard(-1); if (e.key === "ArrowRight") swapCard(1); }
 });
 
@@ -1378,6 +1460,44 @@ $("recapBig").addEventListener("click", openRecap);
 function updateRecapUI() { const on = recapOpen(); $("recapBtn").hidden = !on; $("recapBig").hidden = !on; }
 updateRecapUI();
 
+/* owner: review cards that contain banned words */
+let PENDING = [], unwatch = null, authed = false;
+function hl(text, words) {
+  let h = esc(text);
+  for (const w of words.sort((a, b) => b.length - a.length)) h = h.replace(new RegExp(rxEsc(esc(w)), "giu"), m => `<mark>${m}</mark>`);
+  return h;
+}
+function renderMod() {
+  $("modN").textContent = PENDING.length || "";
+  const box = $("modBox");
+  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} thiệp có từ ngữ nhạy cảm đang chờ bạn duyệt. Người gửi vẫn thấy thiệp trên máy họ, người khác thì không.` : "Không có thiệp nào chờ duyệt.";
+  $("modSign").hidden = authed;
+  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}"><b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>Từ bị phát hiện: ${esc(bw.join(", ") || "Firebase chặn")}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">Duyệt, cho lên cây</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
+  box.querySelectorAll("img[data-p]").forEach(im => loadPhoto(im.dataset.p).then(d => { if (d) im.src = d; else im.remove(); }));
+}
+function startModeration() {
+  if (!OWNER || unwatch) return;
+  $("modBtn").hidden = false;
+  store.onAuth(u => {
+    authed = !!u;
+    if (unwatch) { unwatch(); unwatch = null; }
+    if (u) unwatch = store.watchPending(list => { PENDING = list; renderMod(); }, e => { authed = false; renderMod(); $("modInfo").textContent = "Tài khoản " + (u.email || "") + " không có quyền duyệt. Hãy đăng nhập bằng tài khoản Google của chủ cây."; $("modSign").hidden = false; store.signOut(); });
+    renderMod();
+  });
+}
+$("modBtn").addEventListener("click", () => { renderMod(); openM("mMod"); });
+$("mX").addEventListener("click", () => closeM("mMod"));
+$("modSign").addEventListener("click", () => store.signIn().catch(e => toast("Chưa đăng nhập được: " + (e.code || e.message))));
+$("modBox").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const it = PENDING[+b.dataset.i]; if (!it) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.a === "ok") { await store.approve(it); toast(`Đã cho thiệp của ${it.name} lên cây`); }
+    else { await store.reject(it); toast(`Đã xoá thiệp của ${it.name}`); }
+  } catch (err) { b.disabled = false; toast("Chưa làm được: " + (err.code || err.message)); }
+});
+
 /* list of all cards, with search by name */
 function renderList() {
   const q = $("lQ").value.trim().toLowerCase().normalize("NFC"), box = $("lBox");
@@ -1400,7 +1520,8 @@ build(); sizeFx(); requestAnimationFrame(loop);
 state("name");
 store = await makeStore();
 if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
-store.subscribe(list => { LIST = list.map(norm); renderCards(); updateSentUI(); });
+store.subscribe(list => { LIST = withMine(list).map(norm); renderCards(); updateSentUI(); });
+startModeration();
 updateSentUI();
 if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); }
 </script>
