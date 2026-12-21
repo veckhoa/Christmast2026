@@ -6,6 +6,18 @@
 <meta name="theme-color" content="#7fa6ee">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Christmast2026</title>
+<meta name="description" content="Quét mã, viết một lời chúc và treo nó lên cây thông Noel chung nhé!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Christmast2026">
+<meta property="og:title" content="Cây thông lời chúc · Christmast2026">
+<meta property="og:description" content="Mời bạn viết một lời chúc Giáng sinh và treo lên cây thông chung nhé!">
+<meta property="og:url" content="https://veckhoa.github.io/Christmast2026/">
+<meta property="og:image" content="https://veckhoa.github.io/Christmast2026/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cây thông Noel pixel với lời mời treo lời chúc">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
@@ -35,6 +47,7 @@ textarea.field{resize:none;height:7.4em}
 <body data-st="boot">
 
 <canvas id="scene"></canvas>
+<button class="btn sm ghost" id="sndBtn" type="button" aria-label="Nhạc nền" aria-pressed="true"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h7v2H4zM4 3h1v6H4zM10 3h1v5h-1zM2 8h3v3H2zM8 7h3v3H8z"/><path class="off" fill="#c8323c" d="M0 0h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2h-2v-1H9v-1H8V9H7V8H6V7H5V6H4V5H3V4H2V3H1V2H0z"/></svg></button>
 
 <style>
 #cards{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -102,6 +115,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
       <label class="btn ghost sm" for="pic" id="picBtn">+ Đính kèm ảnh</label>
       <div id="picPrev" hidden><img id="picImg" alt="Ảnh đính kèm"><button type="button" id="picX" aria-label="Bỏ ảnh">✕</button></div>
     </div>
+    <p class="warn" id="picNote" hidden>Thiệp có ảnh sẽ hiện cho mọi người sau khi chủ cây xem và duyệt.</p>
     <p class="warn">Lưu ý: mỗi người chỉ gửi được <b>1 thiệp</b>, gửi rồi thì không sửa hay gửi lại được.</p>
     <div class="row">
       <button class="btn ghost" type="button" id="back">◀</button>
@@ -125,6 +139,12 @@ body[data-st=tree] .tree-ui{display:block}
 #bot .row{justify-content:center;gap:16px}
 #bot .row .btn{flex:none}
 #listBtn{min-width:0!important}
+#sndBtn{position:fixed;z-index:25;top:calc(env(safe-area-inset-top) + 16px);right:16px;display:grid;place-items:center;padding:0;width:44px}
+body[data-st=tree] #sndBtn{top:calc(env(safe-area-inset-top) + 76px)}
+body[data-st=anim] #sndBtn{visibility:hidden}
+#sndBtn .off{display:none}
+#sndBtn[aria-pressed=false] .off{display:block}
+#addBtn .nb{display:inline-block;margin-left:8px;padding:0 7px;background:#c8323c;color:#fff}
 #modBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:16px;pointer-events:auto}
 #recapBtn:not([hidden]) ~ #modBtn{top:calc(env(safe-area-inset-top) + 72px)}
 #modBtn[hidden]{display:none}
@@ -183,7 +203,24 @@ body[data-st=tree] .tree-ui{display:block}
 #vImg{display:block;width:100%;max-height:34vh;object-fit:contain;margin:0 0 14px;background:#2b1a0c;box-shadow:0 0 0 3px var(--edge)}
 #vImg[hidden],#vImgLd[hidden]{display:none}
 #vImgLd{margin:0 0 14px;padding:24px 0;text-align:center;background:var(--paper2);color:#6b5636;font-size:20px}
-#vMsg{margin:0;font-size:25px;line-height:1.15;white-space:pre-line;overflow-wrap:anywhere;max-height:52vh;overflow:auto;-webkit-user-select:text;user-select:text}
+#vMsg{margin:0;font-size:25px;line-height:1.15;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.act{align-items:center;gap:14px;margin-top:16px}
+.act .btn{margin:0;width:auto;flex:none;display:inline-flex;align-items:center;gap:8px}
+#likeBtn svg{fill:#fff8e2;stroke:none}
+#likeBtn svg .o{fill:var(--edge)}
+#likeBtn[aria-pressed=true] svg .i{fill:#e0303c}
+#likeBtn.beat svg{animation:beat .45s steps(5)}
+@keyframes beat{40%{transform:scale(1.5)}}
+#rList{margin-top:12px;max-height:32vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#rList[hidden],#rForm[hidden],#vDel[hidden],#rName[hidden]{display:none}
+.rep{position:relative;padding:8px 8px 8px 12px;margin:0 0 8px;background:#fffaf0;border-left:4px solid var(--gold);font-size:21px;line-height:1.12;overflow-wrap:anywhere;white-space:pre-line;-webkit-user-select:text;user-select:text}
+.rep b{display:block;font-weight:400;color:#8a5a14}
+.rep.del{padding-right:46px}
+.rep button{position:absolute;top:0;right:0;min-width:44px;height:44px;border:0;background:none;color:#a23a3a;font-size:20px;cursor:pointer}
+.rnone{margin:0;color:#8a7553;font-size:20px}
+#rForm textarea{height:4.6em}
+#rForm .btn{margin-top:14px}
+.panel #vDel{margin-top:16px;color:#a01f2a}
 .nav{align-items:center;margin-top:18px;padding-top:12px;border-top:3px dashed var(--paper2)}
 .nav span{flex:1;text-align:center;color:#8a7553;font-size:20px}
 .nav .btn{flex:none;width:auto;margin:0}
@@ -200,6 +237,17 @@ body[data-st=tree] .tree-ui{display:block}
     <img id="vImg" alt="Ảnh đính kèm" hidden>
     <p id="vImgLd" hidden>Đang tải ảnh...</p>
     <p id="vMsg"></p>
+    <div class="row act">
+      <button class="btn ghost sm" id="likeBtn" type="button" aria-pressed="false" aria-label="Thả tim"><svg viewBox="0 0 11 10" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1z"/><path class="i" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v3H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V2h1z"/></svg><span id="likeN">0</span></button>
+      <button class="btn ghost sm" id="repBtn" type="button">Trả lời</button>
+    </div>
+    <div id="rList" hidden></div>
+    <form id="rForm" autocomplete="off" hidden>
+      <input class="field" id="rName" maxlength="24" placeholder="Tên của bạn" autocapitalize="words" aria-label="Tên của bạn">
+      <textarea class="field" id="rMsg" maxlength="200" placeholder="Viết câu trả lời..." aria-label="Câu trả lời"></textarea>
+      <button class="btn" type="submit">Gửi trả lời</button>
+    </form>
+    <button class="btn ghost sm" id="vDel" type="button" hidden>Xoá thiệp này</button>
     <div class="row nav">
       <button class="btn ghost sm" id="vPrev" type="button" aria-label="Thiệp trước">◀</button>
       <span id="vPos"></span>
@@ -821,7 +869,9 @@ window.badWords = badWords; /* để kiểm tra nhanh trong console */
 const mineKey = "christmast2026-mine";
 function withMine(list) {
   let m = null; try { m = JSON.parse(localStorage.getItem(mineKey) || "null"); } catch (e) {}
-  if (m && m.id && !list.some(w => w.id === m.id || w.id.endsWith("_" + m.id))) list.push(m);
+  if (!m || !m.id) return list;
+  if (!list.some(w => w.id === m.id || w.id.endsWith("_" + m.id))) list.push({ ...m, local: true });
+  else { markSent(); try { localStorage.removeItem(mineKey); } catch (e) {} } /* approved: the shared copy takes over */
   return list;
 }
 
@@ -829,7 +879,7 @@ function withMine(list) {
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
   const t = w.t || (w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0);
-  return { id: w.id, t, name, msg, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
+  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), local: !!w.local, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
 /* one card per phone: every phone gets its own id, and its card is saved under that id */
@@ -844,6 +894,11 @@ const wishId = name => name.replace(/\//g, "-") + "_" + DEV;
 const isMine = w => w.id === DEV || w.id.endsWith("_" + DEV);
 /* owner mode: opened once with the secret link, this phone may send any number of cards */
 const OWNER_HASH = "8ea09d6d0f6614b1c79a455ede5f3839d08e298c6afe83c013794543e7fb6cc1";
+/* hearts and replies use the phone's own id, which does not change when the owner sends many cards */
+const ME = DEV;
+const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const LIKED = new Set(jget("christmast2026-liked", []));
 let OWNER = false;
 try { OWNER = localStorage.getItem("christmast2026-owner") === OWNER_HASH; } catch (e) {}
 const markSent = () => { try { localStorage.setItem("christmast2026-sent", "1"); } catch (e) {} };
@@ -864,7 +919,7 @@ async function makeStore() {
       const authReady = (async () => { A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`); auth = A.getAuth(app); A.getRedirectResult(auth).catch(() => {}); return auth; })();
       return {
         demo: false,
-        subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
+        subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })), !snap.metadata.fromCache), e => toast("Lỗi tải lời chúc: " + e.code)); },
         async add(w) {
           const id = wishId(w.name), lock = F.doc(db, "devices", DEV);
           if (!w.flag && (await F.getDoc(F.doc(db, "wishes", DEV))).exists()) throw { code: "already-sent" };
@@ -895,7 +950,54 @@ async function makeStore() {
         async signOut() { await authReady; return A.signOut(auth); },
         async onAuth(cb) { await authReady; A.onAuthStateChanged(auth, cb); },
         watchPending(cb, err) { return F.onSnapshot(F.query(F.collection(db, "pending"), F.orderBy("ts", "asc")), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), err); },
+        /* a heart: this phone's list of liked cards and the card's counter change in one step */
+        async like(id, on) {
+          const go = async () => {
+            const b = F.writeBatch(db);
+            b.set(F.doc(db, "likes", ME), { w: on ? F.arrayUnion(id) : F.arrayRemove(id), x: id }, { merge: true });
+            b.update(F.doc(db, "wishes", id), { h: F.increment(on ? 1 : -1), lk: ME });
+            await b.commit();
+          };
+          try { await go(); }
+          catch (e) {
+            if (e.code !== "permission-denied") throw e;
+            const s = await F.getDoc(F.doc(db, "likes", ME)), had = s.exists() && s.data().w.includes(id);
+            if (had !== on) throw e; /* already saved that way: only this phone's note was out of date */
+          }
+        },
+        watchReplies(id, cb) { return F.onSnapshot(F.query(F.collection(db, "replies"), F.where("w", "==", id), F.limit(200)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb(null)); },
+        async reply(it) {
+          const doc = { w: it.w, name: it.name, msg: it.msg, k: ME, ts: F.serverTimestamp() };
+          if (!it.flag) {
+            try {
+              const b = F.writeBatch(db);
+              b.set(F.doc(db, "replies", it.id), doc); b.update(F.doc(db, "wishes", it.w), { r: F.increment(1), rk: it.id });
+              await b.commit(); return { pending: false };
+            } catch (e) { if (e.code !== "permission-denied") throw e; }
+          }
+          await F.setDoc(F.doc(db, "pending", it.id), doc);
+          return { pending: true };
+        },
+        async delReply(it) {
+          const b = F.writeBatch(db);
+          b.delete(F.doc(db, "replies", it.id)); b.update(F.doc(db, "wishes", it.w), { r: F.increment(-1) });
+          await b.commit();
+        },
+        async delWish(w) {
+          const rs = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", w.id)));
+          const b = F.writeBatch(db);
+          b.delete(F.doc(db, "wishes", w.id)); if (w.p) b.delete(F.doc(db, "photos", w.p));
+          rs.docs.slice(0, 400).forEach(d => b.delete(d.ref));
+          await b.commit();
+        },
         async approve(it) {
+          if (it.w) {
+            const at = F.doc(db, "wishes", it.w), b = F.writeBatch(db);
+            if (!(await F.getDoc(at)).exists()) { await F.deleteDoc(F.doc(db, "pending", it.id)); throw { message: "thiệp gốc đã bị xoá, câu trả lời cũng được bỏ" }; }
+            b.set(F.doc(db, "replies", it.id), { w: it.w, name: it.name, msg: it.msg, k: it.k, ts: it.ts });
+            b.update(at, { r: F.increment(1), rk: it.id }); b.delete(F.doc(db, "pending", it.id));
+            return b.commit();
+          }
           const doc = { name: it.name, msg: it.msg, c: it.c, ts: F.serverTimestamp() }; if (it.p) doc.p = it.p; if (it.k) doc.k = it.k;
           await F.setDoc(F.doc(db, "wishes", it.id), doc); await F.deleteDoc(F.doc(db, "pending", it.id));
         },
@@ -910,7 +1012,9 @@ async function makeStore() {
           }
           return n;
         },
-        async reject(it) { await F.deleteDoc(F.doc(db, "pending", it.id)); if (it.p) await F.deleteDoc(F.doc(db, "photos", it.p)).catch(() => {}); },
+        async reject(it) { await F.deleteDoc(F.doc(db, "pending", it.id)); if (it.k && it.p && !badWords(it.name + " " + it.msg).length) await F.deleteDoc(F.doc(db, "devices", it.k)).catch(() => {}); if (it.p) await F.deleteDoc(F.doc(db, "photos", it.p)).catch(() => {}); },
+        /* a photo card that the owner turned down: its phone may send again */
+        async turnedDown() { return !(await F.getDocFromServer(F.doc(db, "devices", DEV))).exists(); },
         async getPhoto(id) { const snap = await F.getDoc(F.doc(db, "photos", id)); return snap.exists() ? snap.data().d : null; }
       };
     } catch (e) { console.error(e); FB_ERR = String(e && (e.code || e.message) || e); toast("Không kết nối được Firebase, đang dùng chế độ thử"); }
@@ -918,12 +1022,15 @@ async function makeStore() {
   const K = "christmast2026-demo"; let list = null;
   try { list = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   if (!Array.isArray(list)) list = SAMPLE.map((w, i) => ({ id: "s" + i, ...w }));
-  const subs = [], PH = {}, emit = () => subs.forEach(f => f(list.slice())), pendSubs = [];
+  const subs = [], PH = {}, emit = () => subs.forEach(f => f(list.slice(), true)), pendSubs = [];
   let PEND = []; try { PEND = JSON.parse(localStorage.getItem(K + "-pending") || "[]"); } catch (e) {}
   const savePend = () => { try { localStorage.setItem(K + "-pending", JSON.stringify(PEND)); } catch (e) {} };
+  let REP = jget(K + "-replies", []); const repSubs = new Set();
+  const saveRep = () => { jset(K + "-replies", REP); repSubs.forEach(f => f()); }, keep = () => { jset(K, list); setTimeout(emit, 0); };
+  const putRep = d => { REP.push(d); list = list.map(w => w.id === d.w ? { ...w, r: (w.r | 0) + 1 } : w); saveRep(); keep(); };
   return {
     demo: true,
-    subscribe(cb) { subs.push(cb); cb(list.slice()); },
+    subscribe(cb) { subs.push(cb); cb(list.slice(), true); },
     async add(w) {
       if (list.some(isMine) || PEND.some(isMine)) throw { code: "already-sent" };
       const it = { id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, ts: Date.now() };
@@ -932,9 +1039,19 @@ async function makeStore() {
       list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
       return { pending: false };
     },
+    async like(id, on) { list = list.map(w => w.id === id ? { ...w, h: (w.h | 0) + (on ? 1 : -1) } : w); keep(); },
+    watchReplies(id, cb) { const f = () => cb(REP.filter(x => x.w === id)); repSubs.add(f); f(); return () => repSubs.delete(f); },
+    async reply(it) {
+      const d = { id: it.id, w: it.w, name: it.name, msg: it.msg, k: ME, ts: Date.now() };
+      if (it.flag) { PEND.push(d); savePend(); pendSubs.forEach(f => f(PEND.slice())); return { pending: true }; }
+      putRep(d); return { pending: false };
+    },
+    async delReply(it) { REP = REP.filter(x => x.id !== it.id); list = list.map(w => w.id === it.w ? { ...w, r: (w.r | 0) - 1 } : w); saveRep(); keep(); },
+    async delWish(w) { list = list.filter(x => x.id !== w.id); REP = REP.filter(x => x.w !== w.id); saveRep(); keep(); },
+    async turnedDown() { return false; },
     async signIn() {}, async signOut() {}, async onAuth(cb) { cb({ email: "demo" }); },
     watchPending(cb) { pendSubs.push(cb); cb(PEND.slice()); return () => {}; },
-    async approve(it) { PEND = PEND.filter(x => x.id !== it.id); savePend(); list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} emit(); pendSubs.forEach(f => f(PEND.slice())); },
+    async approve(it) { PEND = PEND.filter(x => x.id !== it.id); savePend(); if (it.w) { putRep(it); pendSubs.forEach(f => f(PEND.slice())); return; } list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} emit(); pendSubs.forEach(f => f(PEND.slice())); },
     async reject(it) { PEND = PEND.filter(x => x.id !== it.id); savePend(); pendSubs.forEach(f => f(PEND.slice())); },
     async getPhoto(id) { if (PH[id]) return PH[id]; try { return localStorage.getItem(K + "-" + id); } catch (e) { return null; } }
   };
@@ -1160,7 +1277,8 @@ $("back").addEventListener("click", () => state(treeShowAt ? "tree" : "name"));
 $("msg").addEventListener("input", () => { $("cnt").textContent = $("msg").value.length; });
 function updateSentUI() {
   const sent = hasSent();
-  $("addBtn").textContent = sent ? "Xem thiệp của bạn" : "+ Viết lời chúc";
+  const mine = LIST.find(isMine), fresh = sent && mine ? Math.max(0, mine.r - (jget("christmast2026-rseen", {})[mine.id] | 0)) : 0;
+  $("addBtn").innerHTML = sent ? "Xem thiệp của bạn" + (fresh ? `<span class="nb" aria-label="${fresh} trả lời mới">${fresh}</span>` : "") : "+ Viết lời chúc";
   $("fName").hidden = sent;
   $("nameNote").textContent = sent ? "Bạn đã treo thiệp lên cây rồi. Mỗi người chỉ gửi được 1 thiệp." : "✦ Mỗi người chỉ gửi được 1 thiệp ✦";
   $("viewOnly").textContent = sent ? "Xem cây và thiệp của bạn →" : "Chỉ xem cây →";
@@ -1206,12 +1324,12 @@ async function compressImg(file) {
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
-function clearPhoto() { PHOTO = ""; $("picPrev").hidden = true; $("picImg").removeAttribute("src"); $("picBtn").textContent = "+ Đính kèm ảnh"; }
+function clearPhoto() { PHOTO = ""; $("picNote").hidden = true; $("picPrev").hidden = true; $("picImg").removeAttribute("src"); $("picBtn").textContent = "+ Đính kèm ảnh"; }
 $("pic").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
   if (!f) return;
   $("picBtn").textContent = "Đang xử lý...";
-  try { PHOTO = await compressImg(f); $("picImg").src = PHOTO; $("picPrev").hidden = false; }
+  try { PHOTO = await compressImg(f); $("picImg").src = PHOTO; $("picPrev").hidden = false; $("picNote").hidden = OWNER && authed; }
   catch (err) { toast("Không đọc được ảnh này, thử ảnh khác nhé"); }
   $("picBtn").textContent = PHOTO ? "Đổi ảnh" : "+ Đính kèm ảnh";
 });
@@ -1229,12 +1347,14 @@ $("fMsg").addEventListener("submit", async e => {
   const panel = panelParticles($("fMsg")), words = makeWords();
   animating = false;
   const w = { name: NAME, msg: m, photo: PHOTO, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
-  w.flag = badWords(NAME + " " + m).length > 0;
+  const dirty = badWords(NAME + " " + m).length > 0;
+  w.flag = dirty || (!!PHOTO && !(OWNER && authed)); /* photos wait for the owner too */
   pendingKey = keyOf(w);
   if (OWNER) DEV = newId(); /* every card from the owner gets its own id */
   state("anim");
-  let failed = false;
+  let failed = false, waits = false;
   store.add(w).then(r => {
+    waits = !!(r && r.pending && w.photo && !dirty);
     if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
     if (!OWNER) markSent(); updateSentUI();
   }).catch(err => {
@@ -1245,17 +1365,18 @@ $("fMsg").addEventListener("submit", async e => {
   await runFX({ panel, words, color: w.c });
   $("msg").value = ""; $("cnt").textContent = "0"; clearPhoto();
   state("tree");
-  if (!failed) toast("Lời chúc của bạn đã được treo lên cây ✦");
+  if (!failed) toast(waits ? "Đã nhận thiệp! Mọi người sẽ thấy sau khi chủ cây duyệt ảnh ✦" : "Lời chúc của bạn đã được treo lên cây ✦");
   updateSentUI();
 });
 
 /* view a card */
-let cur = 0;
+let cur = 0, curId = "";
 const PC = new Map();
 const loadPhoto = id => { if (!PC.has(id)) PC.set(id, store.getPhoto(id).catch(() => null)); return PC.get(id); };
 function showCard(i) {
   if (!LIST.length) return;
-  cur = (i + LIST.length) % LIST.length;
+  cur = (i + LIST.length) % LIST.length; curId = LIST[cur].id;
+  showExtras();
   const w = LIST[cur], im = $("vImg"), ld = $("vImgLd");
   $("vCard").style.setProperty("--c", w.c);
   $("vFrom").textContent = w.name; $("vMsg").textContent = w.msg; $("vPos").textContent = `${cur + 1} / ${LIST.length}`;
@@ -1300,13 +1421,173 @@ function openCardFX(i, btn) {
       X.fillRect(Math.round(x), Math.round(y), Math.ceil(s), Math.ceil(s));
     }
     X.globalAlpha = 1;
-    if (!shown && t > 1080) { shown = true; mv.classList.remove("measure"); mat($("vCard")); }
+    if (!shown && t > 1080) { shown = true; mv.classList.remove("measure"); mat($("vCard")); chime([1047, 1319, 1568]); }
     if (t < 1500) requestAnimationFrame(step);
     else { X.clearRect(0, 0, vw, vh); animating = false; }
   };
   requestAnimationFrame(step);
 }
+/* ---------------- HEARTS, REPLIES, DELETE (inside an open card) ---------------- */
+let stopRep = null, REPLIES = [];
+const myReps = () => jget("christmast2026-myreplies", []);
+function paintLike() {
+  const w = LIST[cur]; if (!w) return;
+  $("likeN").textContent = w.h; $("likeBtn").setAttribute("aria-pressed", LIKED.has(w.id));
+  $("repBtn").textContent = w.r ? `Trả lời (${w.r})` : "Trả lời";
+}
+function paintReplies() {
+  const w = LIST[cur]; if (!w) return;
+  const have = new Set(REPLIES.map(x => x.id)), ms = x => x.ts && typeof x.ts.toMillis === "function" ? x.ts.toMillis() : +x.ts || 0;
+  /* a reply waiting for review is shown only on the phone that wrote it */
+  const all = REPLIES.concat(myReps().filter(x => x.w === w.id && !have.has(x.id))).sort((a, b) => ms(a) - ms(b));
+  $("rList").hidden = !all.length;
+  $("rList").innerHTML = all.map(x => `<div class="rep${OWNER && have.has(x.id) ? " del" : ""}"><b>${esc(x.name)}</b>${esc(x.msg)}${OWNER && have.has(x.id) ? `<button type="button" data-r="${esc(x.id)}" aria-label="Xoá trả lời">✕</button>` : ""}</div>`).join("");
+}
+function showExtras() {
+  const w = LIST[cur];
+  if (stopRep) { stopRep(); stopRep = null; }
+  REPLIES = []; $("rForm").hidden = true; $("rMsg").value = ""; $("rName").value = NAME; $("vCard").scrollTop = 0;
+  $("vDel").hidden = !OWNER || w.local; $("vDel").textContent = "Xoá thiệp này"; $("vDel").disabled = false; delete $("vDel").dataset.sure;
+  paintLike(); paintReplies();
+  if (isMine(w) && w.r) { const s = jget("christmast2026-rseen", {}); s[w.id] = w.r; jset("christmast2026-rseen", s); updateSentUI(); }
+  if (!w.local) stopRep = store.watchReplies(w.id, l => {
+    if (curId !== w.id) return;
+    if (!l) { toast("Chưa tải được các câu trả lời"); return; }
+    REPLIES = l; const ids = new Set(l.map(x => x.id)), mine = myReps(); if (mine.some(x => ids.has(x.id))) jset("christmast2026-myreplies", mine.filter(x => !ids.has(x.id)));
+    paintReplies();
+  });
+}
+const liking = new Set();
+$("likeBtn").addEventListener("click", async () => {
+  const w = LIST[cur]; if (!w || liking.has(w.id)) return;
+  const on = !LIKED.has(w.id), id = w.id, set = v => { v ? LIKED.add(id) : LIKED.delete(id); jset("christmast2026-liked", [...LIKED]); };
+  set(on); w.h = Math.max(0, w.h + (on ? 1 : -1)); paintLike();
+  const b = $("likeBtn"); b.classList.remove("beat"); if (on) { void b.offsetWidth; b.classList.add("beat"); chime([880, 1318]); }
+  if (w.local) { const m = jget(mineKey, null); if (m) { m.h = w.h; jset(mineKey, m); } return; }
+  liking.add(id);
+  try { await store.like(id, on); }
+  catch (e) { set(!on); const x = LIST.find(y => y.id === id); if (x === w) x.h = Math.max(0, x.h - (on ? 1 : -1)); if (curId === id) paintLike(); toast("Chưa thả tim được: " + (e.code || e.message)); }
+  liking.delete(id);
+});
+$("repBtn").addEventListener("click", () => {
+  const f = $("rForm"); f.hidden = !f.hidden; if (f.hidden) return;
+  $("rName").hidden = !!NAME;
+  (NAME ? $("rMsg") : $("rName")).focus(); setTimeout(() => f.scrollIntoView({ block: "end" }), 350);
+});
+let lastReply = 0;
+$("rForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const w = LIST[cur], btn = $("rForm").querySelector(".btn"); if (!w || btn.disabled) return;
+  const name = (NAME || $("rName").value).trim().replace(/\s+/g, " ").slice(0, MAX_NAME), msg = $("rMsg").value.trim().replace(/\n{3,}/g, "\n\n").slice(0, MAX_MSG);
+  if (!name) { $("rName").hidden = false; shake($("rForm")); $("rName").focus(); return; }
+  if (!msg) { shake($("rForm")); $("rMsg").focus(); return; }
+  if (Date.now() - lastReply < 5000) { toast("Chờ vài giây rồi gửi tiếp nhé"); return; }
+  const it = { id: newId(), w: w.id, name, msg, flag: badWords(name + " " + msg).length > 0 };
+  const mineOnly = () => jset("christmast2026-myreplies", myReps().concat({ id: it.id, w: it.w, name, msg, ts: Date.now() }));
+  btn.disabled = true;
+  try {
+    if (w.local) mineOnly(); else if ((await store.reply(it)).pending) mineOnly();
+    lastReply = Date.now();
+    if (!NAME) { NAME = name; $("name").value = name; try { localStorage.setItem("noel-name", name); } catch (e) {} }
+    if (document.activeElement) document.activeElement.blur();
+    if (curId === w.id) { $("rMsg").value = ""; $("rForm").hidden = true; paintReplies(); setTimeout(() => { $("rList").scrollTop = 1e6; }, 60); }
+    chime([659, 784, 1047]); toast("Đã gửi trả lời ✦");
+  } catch (err) { toast("Chưa gửi được: " + (err.code || err.message)); }
+  btn.disabled = false;
+});
+/* owner only: tap twice to delete. Firebase checks the Google account again */
+async function ownerReady() {
+  if (authed) return true;
+  try { await store.signIn(); } catch (e) { toast("Chưa đăng nhập được: " + (e.code || e.message)); }
+  if (!authed) await sleep(600);
+  return authed;
+}
+$("vDel").addEventListener("click", async () => {
+  const b = $("vDel"), w = LIST[cur]; if (!w) return;
+  if (!authed) { b.textContent = "Đang đăng nhập..."; const ok = await ownerReady(); b.textContent = "Xoá thiệp này"; if (!ok) toast("Hãy đăng nhập Google của chủ cây để xoá"); return; }
+  if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Bấm lần nữa để xoá hẳn"; setTimeout(() => { if (curId === w.id && !b.disabled) { delete b.dataset.sure; b.textContent = "Xoá thiệp này"; } }, 4000); return; }
+  b.disabled = true; b.textContent = "Đang xoá...";
+  try { await store.delWish(w); if (curId === w.id) closeView(); toast(`Đã xoá thiệp của ${w.name}`); }
+  catch (e) { toast("Chưa xoá được: " + (e.code || e.message)); }
+  b.disabled = false; delete b.dataset.sure; b.textContent = "Xoá thiệp này";
+});
+$("rList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  if (!authed) { if (!(await ownerReady())) toast("Hãy đăng nhập Google của chủ cây để xoá"); return; }
+  if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Xoá?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "✕"; } }, 4000); return; }
+  const it = REPLIES.find(x => x.id === b.dataset.r); if (!it) return;
+  b.disabled = true;
+  try { await store.delReply(it); toast("Đã xoá câu trả lời"); } catch (err) { b.disabled = false; toast("Chưa xoá được: " + (err.code || err.message)); }
+});
+
+/* ---------------- MUSIC BOX ----------------
+   Nhạc Giáng sinh cổ (hết bản quyền), web tự chơi bằng tiếng hộp nhạc, không cần tải file.
+   Mặc định bật, âm lượng nhỏ. Trình duyệt chỉ cho phát sau lần chạm đầu tiên. VOLUME: chỉnh to nhỏ. */
+const VOLUME = .42;
+const SONGS = [
+  { bpm: 168, m: "E:1 E:1 E:2 E:1 E:1 E:2 E:1 G:1 C:1.5 D:.5 E:4 F:1 F:1 F:1.5 F:.5 F:1 E:1 E:1 E:.5 E:.5 E:1 D:1 D:1 E:1 D:2 G:2 E:1 E:1 E:2 E:1 E:1 E:2 E:1 G:1 C:1.5 D:.5 E:4 F:1 F:1 F:1.5 F:.5 F:1 E:1 E:1 E:.5 E:.5 G:1 G:1 F:1 D:1 C:4",
+    c: "C:4 C:4 C:4 C:4 F:4 C:4 G:4 G:4 C:4 C:4 C:4 C:4 F:4 C:4 G:4 C:4" },
+  { bpm: 96, m: "G:1.5 A:.5 G:1 E:3 G:1.5 A:.5 G:1 E:3 D+:2 D+:1 B:3 C+:2 C+:1 G:3 A:2 A:1 C+:1.5 B:.5 A:1 G:1.5 A:.5 G:1 E:3 A:2 A:1 C+:1.5 B:.5 A:1 G:1.5 A:.5 G:1 E:3 D+:2 D+:1 F+:1.5 D+:.5 B:1 C+:3 E+:3 C+:1.5 G:.5 E:1 G:1.5 F:.5 D:1 C:6",
+    c: "C:3 C:3 C:3 C:3 G:3 G:3 C:3 C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:3 C:3 G:3 G:3 C:3 C:3 C:3 G:3 C:3 C:3" },
+  { bpm: 132, m: "G:1.5 F:.5 E:1 D:1 C:1 D:1 E:1 C:1 D:.5 E:.5 F:.5 D:.5 E:1.5 D:.5 C:1 B-:1 C:2 G:1.5 F:.5 E:1 D:1 C:1 D:1 E:1 C:1 D:.5 E:.5 F:.5 D:.5 E:1.5 D:.5 C:1 B-:1 C:2 D:1.5 E:.5 F:1 D:1 E:1.5 F:.5 G:1 D:1 E:.5 F#:.5 G:1 A:.5 B:.5 C+:1 B:1 A:1 G:2 G:1.5 F:.5 E:1 D:1 C:1 D:1 E:1 C:1 A:.5 A:.5 A:.5 A:.5 G:1.5 F:.5 E:1 D:1 C:2",
+    c: "C:4 C:4 G:2 C:2 G:2 C:2 C:4 C:4 G:2 C:2 G:2 C:2 G:4 C:2 G:2 C:4 G:4 C:4 C:4 F:2 C:2 G:2 C:2" },
+  { bpm: 144, m: "R:2 G-:1 C:1 C:.5 D:.5 C:.5 B-:.5 A-:1 A-:1 A-:1 D:1 D:.5 E:.5 D:.5 C:.5 B-:1 G-:1 G-:1 E:1 E:.5 F:.5 E:.5 D:.5 C:1 A-:1 G-:.5 G-:.5 A-:1 D:1 B-:1 C:2 G-:1 C:1 C:1 C:1 B-:2 B-:1 C:1 B-:1 A-:1 G-:2 D:1 E:1 D:1 C:1 G:1 G-:1 G-:.5 G-:.5 A-:1 D:1 B-:1 C:3",
+    c: "R:3 C:3 F:3 D:3 G:3 E:3 A:3 F:2 G:1 C:3 C:3 G:3 F:3 G:3 C:3 G:3 F:2 G:1 C:3" }
+];
+const SEMI = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
+const CHORD = { C: [48, 55, 60, 64], F: [53, 57, 60, 65], G: [43, 55, 59, 62], D: [50, 54, 57, 62], E: [52, 56, 59, 64], A: [45, 57, 60, 64] };
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+let AC = null, OUT = null, MUS = null, songI = Math.random() * SONGS.length | 0, songT = 0, seqT = 0, soundOn = true;
+try { soundOn = localStorage.getItem("christmast2026-sound") !== "0"; } catch (e) {}
+const notesOf = str => { let t = 0; return str.split(" ").map(x => { const [n, d] = x.split(":"), at = t; t += +d; const b = n.replace(/[+-]/, ""); return { at, d: +d, end: t, b, n: b === "R" ? null : 72 + SEMI[b] + (n.includes("+") ? 12 : n.includes("-") ? -12 : 0) }; }); };
+function pluck(ac, out, f, t, v, len) {
+  for (const [k, a, type, l] of [[1, 1, "triangle", 1], [2, .28, "sine", .6], [4, .1, "sine", .25]]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f * k;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len * l);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + len * l + .02);
+  }
+}
+/* put one whole song on the timeline, returns when it ends */
+function playSong(ac, out, S, t0) {
+  const q = 60 / S.bpm, mel = notesOf(S.m);
+  for (const n of mel) if (n.n != null) pluck(ac, out, hz(n.n), t0 + n.at * q, .5, Math.min(2.2, n.d * q + .9));
+  for (const c of notesOf(S.c)) { const ch = CHORD[c.b]; if (ch) for (let k = 0; k < c.d; k++) pluck(ac, out, hz(k ? ch[1 + (k - 1) % 3] : ch[0]), t0 + (c.at + k) * q, k ? .13 : .2, 1.1); }
+  return t0 + mel[mel.length - 1].end * q;
+}
+window.__music = { SONGS, playSong, notesOf, VOLUME }; /* để kiểm tra nhạc */
+function musicTick() {
+  if (!AC || !soundOn || AC.state !== "running") return;
+  if (!songT) songT = AC.currentTime + .15;
+  if (songT - AC.currentTime < 1) { songT = playSong(AC, MUS, SONGS[songI++ % SONGS.length], songT) + 1.6; }
+}
+function wakeSound() {
+  if (!soundOn || document.hidden) return;
+  try {
+    if (!AC) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      AC = new C(); OUT = AC.createGain(); OUT.gain.value = VOLUME;
+      const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5200; OUT.connect(lp); lp.connect(AC.destination);
+      MUS = AC.createGain(); MUS.gain.value = .55; MUS.connect(OUT);
+      seqT = setInterval(musicTick, 400);
+    }
+    if (AC.state !== "running") AC.resume().then(musicTick).catch(() => {}); else musicTick();
+  } catch (e) {}
+}
+function chime(list) { if (AC && soundOn && AC.state === "running") list.forEach((f, i) => pluck(AC, OUT, f, AC.currentTime + .02 + i * .09, .4, .9)); }
+const paintSound = () => { $("sndBtn").setAttribute("aria-pressed", soundOn); $("sndBtn").setAttribute("aria-label", soundOn ? "Tắt nhạc" : "Bật nhạc"); };
+$("sndBtn").addEventListener("click", () => {
+  soundOn = !soundOn; try { localStorage.setItem("christmast2026-sound", soundOn ? "1" : "0"); } catch (e) {}
+  paintSound(); toast(soundOn ? "Đã bật nhạc" : "Đã tắt nhạc");
+  if (soundOn) wakeSound(); else if (AC) AC.suspend().catch(() => {});
+});
+for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, e => { if (!(e.target.closest && e.target.closest("#sndBtn"))) wakeSound(); }, { passive: true });
+document.addEventListener("visibilitychange", () => { if (!AC) return; if (document.hidden) AC.suspend().catch(() => {}); else wakeSound(); });
+paintSound();
+
 function closeView() {
+  if (stopRep) { stopRep(); stopRep = null; } curId = "";
+  if (document.activeElement && $("rForm").contains(document.activeElement)) document.activeElement.blur();
   closeM("mView");
   if (openBtn && openBtn.isConnected) { const b = openBtn; b.style.visibility = ""; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
   openBtn = null;
@@ -1337,11 +1618,11 @@ $("vPrev").addEventListener("click", () => swapCard(-1));
 $("vNext").addEventListener("click", () => swapCard(1));
 for (const id of ["mView", "mQR", "mList", "mMod"]) $(id).addEventListener("click", e => { if (e.target.id === id) id === "mView" ? closeView() : closeM(id); });
 let sx = null;
-$("vCard").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+$("vCard").addEventListener("touchstart", e => { sx = e.target.closest("#rForm") ? null : e.touches[0].clientX; }, { passive: true });
 $("vCard").addEventListener("touchend", e => { if (sx == null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) swapCard(d < 0 ? 1 : -1); sx = null; });
 addEventListener("keydown", e => {
   if (e.key === "Escape") { if ($("mView").classList.contains("on")) closeView(); closeM("mQR"); closeM("mList"); closeM("mMod"); }
-  if ($("mView").classList.contains("on")) { if (e.key === "ArrowLeft") swapCard(-1); if (e.key === "ArrowRight") swapCard(1); }
+  if ($("mView").classList.contains("on") && !/INPUT|TEXTAREA/.test(e.target.tagName)) { if (e.key === "ArrowLeft") swapCard(-1); if (e.key === "ArrowRight") swapCard(1); }
 });
 
 /* QR of this page */
@@ -1359,7 +1640,7 @@ $("qrBtn").addEventListener("click", async () => {
 
 /* resize */
 let rt;
-addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (animating) return; build(); sizeFx(); renderCards(); }, 160); });
+addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (animating || $("rForm").contains(document.activeElement)) return; build(); sizeFx(); renderCards(); }, 160); });
 
 /* ---------------- RECAP ----------------
    Tự mở từ ngày 25/12 đến hết tháng 1. Xem trước bất cứ lúc nào: thêm ?recap vào cuối địa chỉ. */
@@ -1386,7 +1667,7 @@ function recapStats() {
   }
   const byT = L.filter(w => w.t).sort((a, b) => a.t - b.t);
   const longest = L.slice().sort((a, b) => b.msg.length - a.msg.length)[0];
-  return { N, people, photos, peakH, peakD, hasT: byT.length > 0, words, first: byT[0] || L[0], last: byT[byT.length - 1] || L[N - 1], longest };
+  return { N, people, photos, peakH, peakD, hasT: byT.length > 0, words, first: byT[0] || L[0], last: byT[byT.length - 1] || L[N - 1], longest, loved: L.slice().sort((a, b) => b.h - a.h)[0] };
 }
 const hourText = h => { const p = h < 5 ? "đêm khuya" : h < 11 ? "buổi sáng" : h < 14 ? "buổi trưa" : h < 18 ? "buổi chiều" : "buổi tối"; return `${h}h ${p}`; };
 let rI = 0, rTimer = 0, rDur = [], rHooks = [], rStats = null;
@@ -1407,6 +1688,7 @@ function openRecap() {
     }
     sl.push([`<p class="rk">Người treo thiệp đầu tiên</p>${quote(S.first)}${S.N > 1 ? `<p class="rk">và người treo thiệp cuối cùng</p>${quote(S.last)}` : ""}`, 7000]);
     if (S.longest && S.N > 2) sl.push([`<p class="rk">Lời chúc dài nhất, viết bằng cả tấm lòng</p>${quote(S.longest)}`, 6500]);
+    if (S.loved && S.loved.h > 0) sl.push([`<p class="rk">Tấm thiệp được yêu thích nhất</p><h2 class="rt rgold">${S.loved.h} lượt tim</h2>${quote(S.loved)}`, 6500]);
     if (S.photos) sl.push([`<p class="rk">Những khoảnh khắc mọi người gửi kèm</p><div class="rgrid" id="rgrid"></div>`, 6500]);
     if (S.N <= 40) {
       const cr = LIST.map(w => `<p><b style="color:${w.c}">${esc(w.name)}</b>${esc(w.msg)}</p>`).join("");
@@ -1492,9 +1774,9 @@ function hl(text, words) {
 function renderMod() {
   $("modN").textContent = PENDING.length || "";
   const box = $("modBox");
-  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} thiệp có từ ngữ nhạy cảm đang chờ bạn duyệt. Người gửi vẫn thấy thiệp trên máy họ, người khác thì không.` : pendLoaded ? "Không có thiệp nào chờ duyệt." : "Đang tải thiệp chờ duyệt...";
+  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} mục đang chờ bạn duyệt (từ nhạy cảm hoặc có ảnh). Người gửi vẫn thấy trên máy họ, người khác thì không.` : pendLoaded ? "Không có gì chờ duyệt." : "Đang tải thiệp chờ duyệt...";
   $("modSign").hidden = authed;
-  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}"><b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>Từ bị phát hiện: ${esc(bw.join(", ") || "Firebase chặn")}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">Duyệt, cho lên cây</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
+  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}">${w.w ? `<small>Trả lời thiệp của ${esc((LIST.find(x => x.id === w.w) || { name: "(đã xoá)" }).name)}</small>` : ""}<b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>${bw.length ? "Từ bị phát hiện: " + esc(bw.join(", ")) : w.p ? "Có ảnh đính kèm, cần bạn xem trước" : "Firebase chặn"}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">${w.w ? "Duyệt trả lời" : "Duyệt, cho lên cây"}</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
   box.querySelectorAll("img[data-p]").forEach(im => loadPhoto(im.dataset.p).then(d => { if (d) im.src = d; else im.remove(); }));
 }
 function startModeration() {
@@ -1515,8 +1797,8 @@ $("modBox").addEventListener("click", async e => {
   const it = PENDING[+b.dataset.i]; if (!it) return;
   b.disabled = true;
   try {
-    if (b.dataset.a === "ok") { await store.approve(it); toast(`Đã cho thiệp của ${it.name} lên cây`); }
-    else { await store.reject(it); toast(`Đã xoá thiệp của ${it.name}`); }
+    if (b.dataset.a === "ok") { await store.approve(it); toast(it.w ? `Đã duyệt trả lời của ${it.name}` : `Đã cho thiệp của ${it.name} lên cây`); }
+    else { await store.reject(it); toast(`Đã xoá ${it.w ? "trả lời" : "thiệp"} của ${it.name}`); }
   } catch (err) { b.disabled = false; toast("Chưa làm được: " + (err.code || err.message)); }
 });
 
@@ -1524,7 +1806,7 @@ $("modBox").addEventListener("click", async e => {
 function renderList() {
   const q = $("lQ").value.trim().toLowerCase().normalize("NFC"), box = $("lBox");
   const items = LIST.map((w, i) => [w, i]).filter(([w]) => !q || w.name.toLowerCase().normalize("NFC").includes(q)).reverse();
-  box.innerHTML = items.length ? items.map(([w, i]) => `<button type="button" data-i="${i}"><i style="background-image:url(${envURL(w.c, !!w.p)})"></i><span>${esc(w.name)}</span><small>${isMine(w) ? "của bạn" : w.p ? "có ảnh" : ""}</small></button>`).join("") : `<p>${LIST.length ? "Không tìm thấy tên này" : "Chưa có thiệp nào"}</p>`;
+  box.innerHTML = items.length ? items.map(([w, i]) => `<button type="button" data-i="${i}"><i style="background-image:url(${envURL(w.c, !!w.p)})"></i><span>${esc(w.name)}</span><small>${[isMine(w) ? "của bạn" : w.p ? "có ảnh" : "", w.h ? w.h + " tim" : "", w.r ? w.r + " trả lời" : ""].filter(Boolean).join(" · ")}</small></button>`).join("") : `<p>${LIST.length ? "Không tìm thấy tên này" : "Chưa có thiệp nào"}</p>`;
   $("lT").textContent = `Tất cả thiệp (${LIST.length})`;
 }
 $("listBtn").addEventListener("click", () => { $("lQ").value = ""; renderList(); openM("mList"); });
@@ -1542,7 +1824,28 @@ build(); sizeFx(); requestAnimationFrame(loop);
 state("name");
 store = await makeStore();
 if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
-store.subscribe(list => { LIST = withMine(list).map(norm); renderCards(); updateSentUI(); });
+let shape = null;
+store.subscribe((list, fresh) => {
+  LIST = withMine(list).map(norm);
+  /* the owner deleted this phone's card: it may send a new one */
+  if (fresh && !OWNER && !animating && !LIST.some(isMine)) { try { localStorage.removeItem("christmast2026-sent"); } catch (e) {} }
+  /* a new heart or reply only changes numbers, so the cards on the tree are left alone */
+  const now = LIST.map(w => w.id + w.c + (w.p ? 1 : 0)).join("|");
+  if (now !== shape || pendingKey) { shape = now; renderCards(); }
+  updateSentUI();
+  if ($("mList").classList.contains("on")) renderList();
+  if (curId) {
+    const i = LIST.findIndex(w => w.id === curId);
+    if (i >= 0) { cur = i; paintLike(); if (isMine(LIST[i]) && LIST[i].r) { const s = jget("christmast2026-rseen", {}); s[curId] = LIST[i].r; jset("christmast2026-rseen", s); } }
+    else if (!animating) { closeView(); toast("Thiệp này vừa được gỡ khỏi cây"); }
+  }
+});
+{ const m = jget(mineKey, null);
+  if (m && m.p && !OWNER && !badWords(m.name + " " + m.msg).length) store.turnedDown().then(no => {
+    if (!no) return;
+    try { localStorage.removeItem(mineKey); localStorage.removeItem("christmast2026-sent"); } catch (e) {}
+    LIST = LIST.filter(w => !w.local); shape = null; renderCards(); updateSentUI(); toast("Ảnh của bạn chưa được duyệt. Bạn có thể gửi thiệp khác nhé");
+  }).catch(() => {}); }
 startModeration();
 updateSentUI();
 if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); }

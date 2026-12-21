@@ -46,18 +46,78 @@ service cloud.firestore {
       return k.matches('^[A-Za-z0-9]{20}$') && d.keys().hasOnly(['w']) && d.w is string && d.w.size() <= 60
         && (existsAfter(/databases/$(database)/documents/wishes/$(d.w)) || existsAfter(/databases/$(database)/documents/pending/$(d.w)));
     }
+    function validReply(id) {
+      let d = request.resource.data;
+      return id.matches('^[A-Za-z0-9]{20}$')
+        && d.keys().hasOnly(['w','name','msg','k','ts'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 24
+        && d.msg is string && d.msg.size() > 0 && d.msg.size() <= 200
+        && d.k is string && d.k.matches('^[A-Za-z0-9]{20}$')
+        && d.w is string && d.w.size() <= 60
+        && d.ts == request.time
+        && exists(/databases/$(database)/documents/wishes/$(d.w));
+    }
+    // tim: moi may chi +1 hoac -1 cho moi thiep, khop voi danh sach likes cua may do
+    function heartOk(id) {
+      let n = request.resource.data;
+      let after = getAfter(/databases/$(database)/documents/likes/$(n.lk)).data.w;
+      let had = exists(/databases/$(database)/documents/likes/$(n.lk))
+        && get(/databases/$(database)/documents/likes/$(n.lk)).data.w.hasAny([id]);
+      return n.diff(resource.data).affectedKeys().hasOnly(['h','lk'])
+        && n.lk is string && n.h is int && n.h >= 0
+        && after.hasAny([id]) != had
+        && n.h == resource.data.get('h', 0) + (had ? -1 : 1);
+    }
+    function replyCountOk(id) {
+      let n = request.resource.data;
+      return n.diff(resource.data).affectedKeys().hasOnly(['r','rk'])
+        && n.rk is string && n.r is int
+        && n.r == resource.data.get('r', 0) + 1
+        && !exists(/databases/$(database)/documents/replies/$(n.rk))
+        && getAfter(/databases/$(database)/documents/replies/$(n.rk)).data.w == id;
+    }
     match /wishes/{id} {
       allow read: if true;
       allow create: if isOwner() || (validWish(id)
+        && !('p' in request.resource.data)
         && !bad(request.resource.data.name) && !bad(request.resource.data.msg)
         && !exists(/databases/$(database)/documents/pending/$(id))
         && onePerPhone(id));
       allow delete: if isOwner();
+      allow update: if isOwner() || heartOk(id) || replyCountOk(id);
+    }
+    match /likes/{k} {
+      allow get: if true;
+      allow create: if k.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['w','x'])
+        && request.resource.data.w == [request.resource.data.x]
+        && getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.lk == k
+        && getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.h
+           == get(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.get('h', 0) + 1;
+      allow update: if request.resource.data.keys().hasOnly(['w','x'])
+        && request.resource.data.w.size() <= 600
+        && ((request.resource.data.w.size() == resource.data.w.size() + 1
+              && request.resource.data.w.hasAll(resource.data.w.concat([request.resource.data.x]))
+              && getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.h
+                 == get(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.get('h', 0) + 1)
+          || (request.resource.data.w.size() == resource.data.w.size() - 1
+              && resource.data.w.hasAll(request.resource.data.w.concat([request.resource.data.x]))
+              && getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.h
+                 == get(/databases/$(database)/documents/wishes/$(request.resource.data.x)).data.get('h', 0) - 1));
+      allow delete: if isOwner();
+    }
+    match /replies/{id} {
+      allow read: if true;
+      allow create: if isOwner() || (validReply(id)
+        && !bad(request.resource.data.name) && !bad(request.resource.data.msg)
+        && getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.w)).data.rk == id);
+      allow delete: if isOwner();
       allow update: if false;
     }
     match /pending/{id} {
-      allow create: if validWish(id) && onePerPhone(id)
-        && !exists(/databases/$(database)/documents/wishes/$(id));
+      allow create: if (!('w' in request.resource.data) && validWish(id) && onePerPhone(id)
+          && !exists(/databases/$(database)/documents/wishes/$(id)))
+        || ('w' in request.resource.data && validReply(id));
       allow read, delete: if isOwner();
       allow update: if false;
     }
@@ -72,7 +132,7 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
     match /photos/{id} {
-      allow read: if true;
+      allow get: if true;
       allow create: if id.matches('^[A-Za-z0-9]{20}$')
         && request.resource.data.keys().hasOnly(['d','ts'])
         && request.resource.data.d is string
@@ -164,7 +224,21 @@ Thiệp có từ trong danh sách không lên cây chung mà vào hàng chờ `p
 - `SOFT`: từ tuỳ ngữ cảnh, chỉ chặn ở web.
 - `ALLOW`: cụm từ được bỏ qua, ví dụ "bầu trời".
 
-Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh không được kiểm tra tự động.
+Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Thiệp có ảnh cũng vào hàng chờ để chủ cây xem ảnh trước.
+
+## Tim, trả lời, xoá thiệp
+
+- **Thả tim:** mỗi điện thoại thả được 1 tim cho mỗi thiệp, bấm lại để bỏ. Số tim nằm ở trường `h` của thiệp, danh sách máy đã thả nằm ở `likes`.
+- **Trả lời:** ai cũng trả lời được thiệp của nhau. Câu trả lời nằm ở `replies`. Có từ cấm thì vào `pending` chờ duyệt. Người có thiệp thấy số đỏ cạnh nút **Xem thiệp của bạn** khi có trả lời mới.
+- **Xoá thiệp ngay trên web:** ở chế độ chủ cây và đã đăng nhập Google, mở thiệp rồi bấm **Xoá thiệp này** hai lần. Ảnh và câu trả lời của thiệp cũng bị xoá, người gửi có thể gửi thiệp mới.
+
+## Nhạc
+
+Web tự chơi 4 bài Giáng sinh cổ đã hết bản quyền bằng tiếng hộp nhạc: Jingle Bells, Silent Night, Deck the Halls, We Wish You a Merry Christmas. Nhạc mặc định bật, bắt đầu sau lần chạm đầu tiên (trình duyệt không cho tự phát sớm hơn). iPhone gạt sang im lặng thì không có tiếng. Chỉnh to nhỏ bằng số `VOLUME` trong `index.html`.
+
+## Ảnh xem trước khi gửi link
+
+File `og.jpg` là ảnh hiện ra khi dán link vào Zalo, Messenger, Facebook. Muốn đổi ảnh thì thay file này, kích thước 1200 x 630.
 
 ## Recap sau Giáng sinh
 
