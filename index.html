@@ -121,7 +121,17 @@ body[data-st=tree] .tree-ui{display:block}
 #recapBtn[hidden]{display:none}
 #qrBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:16px;pointer-events:auto}
 #bot{bottom:0;padding:0 20px calc(env(safe-area-inset-bottom) + 18px)}
-#bot .btn{pointer-events:auto;min-width:230px}
+#bot .btn{pointer-events:auto;min-width:0}
+#bot .row{justify-content:center;gap:16px}
+#bot .row .btn{flex:none}
+#listBtn{min-width:0!important}
+.lpanel{display:flex;flex-direction:column;max-height:calc(100svh - 48px)}
+#lBox{margin-top:12px;overflow:auto;flex:1;min-height:120px;-webkit-overflow-scrolling:touch}
+#lBox button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 4px;border:0;border-bottom:2px dashed var(--paper2);background:none;text-align:left;font-size:22px;color:var(--ink);cursor:pointer}
+#lBox button i{flex:none;width:28px;height:21px;background:center/100% 100% no-repeat;image-rendering:pixelated}
+#lBox button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lBox button small{flex:none;color:#8a7553;font-size:18px}
+#lBox p{margin:16px 0;text-align:center;color:#8a7553}
 #badge[hidden]{display:none}
 #badge{display:inline-block;margin:6px auto 0;padding:2px 8px;background:rgba(43,26,12,.78);color:#ffe9a6;font-size:17px;line-height:1.1}
 </style>
@@ -134,7 +144,7 @@ body[data-st=tree] .tree-ui{display:block}
   <button class="btn sm" id="recapBtn" type="button" hidden>Recap</button>
 </header>
 <footer id="bot" class="tree-ui">
-  <button class="btn" id="addBtn" type="button">+ Viết lời chúc</button>
+  <div class="row"><button class="btn ghost" id="listBtn" type="button" aria-label="Danh sách thiệp">☰ Thiệp</button><button class="btn" id="addBtn" type="button">+ Viết lời chúc</button></div>
 </footer>
 
 <style>
@@ -182,6 +192,14 @@ body[data-st=tree] .tree-ui{display:block}
     </div>
   </div>
 </div>
+<div class="modal" id="mList" role="dialog" aria-modal="true" aria-labelledby="lT">
+  <div class="panel px letter lpanel">
+    <button class="x" id="lX" type="button" aria-label="Đóng">✕</button>
+    <p class="head" id="lT">Tất cả thiệp</p>
+    <input class="field" id="lQ" type="search" placeholder="Tìm theo tên..." autocomplete="off">
+    <div id="lBox"></div>
+  </div>
+</div>
 <div class="modal" id="mQR" role="dialog" aria-modal="true" aria-labelledby="qT">
   <div class="panel px letter">
     <button class="x" id="qX" type="button" aria-label="Đóng">✕</button>
@@ -219,6 +237,8 @@ body.recapping #fx{z-index:61}
 .rgrid img{width:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 0 0 3px #f3e6c4}
 .rcred{width:min(100%,360px);height:58vh;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
 .rcin{transform:translateY(58vh)}
+.rnames{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px}
+.rnames span{font-size:26px;line-height:1.1;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
 .rcin p{margin:0 0 22px;font-size:22px;line-height:1.15;color:#fff}
 .rcin b{display:block;font-weight:400;font-size:26px}
 @keyframes rcred{from{transform:translateY(58vh)}to{transform:translateY(-100%)}}
@@ -333,7 +353,7 @@ function disc(c, cx, cy, r, col) { c.fillStyle = col; for (let y = -r; y <= r; y
 function build() {
   const vw = innerWidth, vh = innerHeight;
   const W = Math.max(100, Math.round(160 * vw / vh)), s = vw / W, H = Math.ceil(vh / s);
-  Object.assign(G, { W, H, s, offY: vh - H * s, cx: W >> 1, slotCache: {}, vw, vh });
+  Object.assign(G, { W, H, s, offY: vh - H * s, cx: W >> 1, slotCache: {}, layoutCache: null, vw, vh });
   G.base = H - Math.max(24, Math.ceil(118 / s));
   G.treeH = Math.max(80, Math.min(Math.round(W * 1.6), G.base - 46)); G.top = G.base - G.treeH;
   G.slope = Math.min(G.treeH * .37, W * .45 - 2.5) / G.treeH;
@@ -710,10 +730,11 @@ setInterval(() => { if (!animating) buildTime(); }, 60000);
 const cardsEl = $("cards");
 let LIST = [], seen = new Set(), pendingKey = null, cardsReady = false;
 function genSlots(d) {
-  if (G.slotCache[d]) return G.slotCache[d];
-  const R = rnd(1234 + Math.round(d * 10)), pts = [], cw = Math.min(7, d * .72), ch = cw * .75;
+  const key = Math.round(d * 100);
+  if (G.slotCache[key]) return G.slotCache[key];
+  const R = rnd(1234 + key), pts = [], cw = Math.max(3.4, Math.min(7, d * .78)), ch = cw * .75;
   const inTree = (x, y) => G.mask[Math.round(y) * G.W + Math.round(x)];
-  for (let k = 0; k < 5000 && pts.length < 500; k++) {
+  for (let k = 0; k < 12000 && pts.length < 700; k++) {
     const y = G.top + 11 + R() * (G.treeH - 19), h = hw(y);
     if (h < cw) continue;
     const x = G.cx + (R() * 2 - 1) * (h - cw / 2 - 1);
@@ -721,17 +742,21 @@ function genSlots(d) {
     if (pts.some(p => (p.x - x) ** 2 + ((p.y - y) * 1.15) ** 2 < d * d)) continue;
     pts.push({ x, y });
   }
-  return G.slotCache[d] = pts;
+  return G.slotCache[key] = pts;
 }
+/* spread n cards evenly over the tree, as big as they can be for that number */
 function layout(n) {
-  for (const d of [10, 8.5, 7, 6, 5]) {
-    const pts = genSlots(d);
-    if (pts.length >= n || d === 5) {
-      const cw = Math.min(7, d * .72), out = [];
-      for (let i = 0; i < n; i++) { const b = pts[i % pts.length]; out.push(i < pts.length ? b : { x: b.x + ((i * 37) % 7 - 3) * .6, y: b.y + ((i * 53) % 5 - 2) * .6 }); }
-      return { pts: out, cw, ch: cw * .75 };
-    }
-  }
+  n = Math.max(1, n);
+  if (G.layoutCache && G.layoutCache.n === n) return G.layoutCache.L;
+  let A = 0;
+  for (let y = G.top + 11; y < G.base - 8; y++) A += Math.max(0, 2 * hw(y) - 6);
+  let d = Math.min(10, Math.sqrt(A / n) * .95), pts = null;
+  for (let k = 0; k < 14; k++) { pts = genSlots(d); if (pts.length >= n || d < 3.6) break; d *= .94; }
+  const cw = Math.max(3.8, Math.min(7, d * .9)), out = [];
+  for (let i = 0; i < n; i++) { const b = pts[i % pts.length]; out.push(i < pts.length ? b : { x: b.x + ((i * 37) % 7 - 3) * .6, y: b.y + ((i * 53) % 5 - 2) * .6 }); }
+  const L = { pts: out, cw, ch: cw * .75 };
+  G.layoutCache = { n, L };
+  return L;
 }
 function renderCards() {
   const L = layout(LIST.length);
@@ -775,7 +800,11 @@ async function makeStore() {
       const V = "10.12.2";
       const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
       const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
-      const db = F.getFirestore(initializeApp(FIREBASE_CONFIG)), col = F.collection(db, "wishes");
+      const app = initializeApp(FIREBASE_CONFIG);
+      let db;
+      try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+      catch (e) { db = F.getFirestore(app); }
+      const col = F.collection(db, "wishes");
       return {
         demo: false,
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
@@ -1202,12 +1231,12 @@ cardsEl.addEventListener("click", e => { const b = e.target.closest(".card"); if
 $("vX").addEventListener("click", closeView);
 $("vPrev").addEventListener("click", () => swapCard(-1));
 $("vNext").addEventListener("click", () => swapCard(1));
-for (const id of ["mView", "mQR"]) $(id).addEventListener("click", e => { if (e.target.id === id) id === "mView" ? closeView() : closeM(id); });
+for (const id of ["mView", "mQR", "mList"]) $(id).addEventListener("click", e => { if (e.target.id === id) id === "mView" ? closeView() : closeM(id); });
 let sx = null;
 $("vCard").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
 $("vCard").addEventListener("touchend", e => { if (sx == null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) swapCard(d < 0 ? 1 : -1); sx = null; });
 addEventListener("keydown", e => {
-  if (e.key === "Escape") { if ($("mView").classList.contains("on")) closeView(); closeM("mQR"); }
+  if (e.key === "Escape") { if ($("mView").classList.contains("on")) closeView(); closeM("mQR"); closeM("mList"); }
   if ($("mView").classList.contains("on")) { if (e.key === "ArrowLeft") swapCard(-1); if (e.key === "ArrowRight") swapCard(1); }
 });
 
@@ -1275,8 +1304,13 @@ function openRecap() {
     sl.push([`<p class="rk">Người treo thiệp đầu tiên</p>${quote(S.first)}${S.N > 1 ? `<p class="rk">và người treo thiệp cuối cùng</p>${quote(S.last)}` : ""}`, 7000]);
     if (S.longest && S.N > 2) sl.push([`<p class="rk">Lời chúc dài nhất, viết bằng cả tấm lòng</p>${quote(S.longest)}`, 6500]);
     if (S.photos) sl.push([`<p class="rk">Những khoảnh khắc mọi người gửi kèm</p><div class="rgrid" id="rgrid"></div>`, 6500]);
-    const cr = LIST.map(w => `<p><b style="color:${w.c}">${esc(w.name)}</b>${esc(w.msg)}</p>`).join("");
-    sl.push([`<h2 class="rt">Tất cả lời chúc</h2><div class="rcred"><div class="rcin" id="rcin">${cr}</div></div>`, Math.max(9000, S.N * 1600)]);
+    if (S.N <= 40) {
+      const cr = LIST.map(w => `<p><b style="color:${w.c}">${esc(w.name)}</b>${esc(w.msg)}</p>`).join("");
+      sl.push([`<h2 class="rt">Tất cả lời chúc</h2><div class="rcred"><div class="rcin" id="rcin">${cr}</div></div>`, Math.max(9000, S.N * 1600)]);
+    } else {
+      const names = [...new Map(LIST.map(w => [w.name.trim().toLowerCase(), w])).values()].map(w => `<span style="color:${w.c}">${esc(w.name)}</span>`).join("");
+      sl.push([`<h2 class="rt">Cảm ơn ${S.people} người đã treo thiệp</h2><div class="rcred"><div class="rcin rnames" id="rcin">${names}</div></div>`, Math.min(30000, Math.max(12000, S.people * 120))]);
+    }
   }
   sl.push([`<h2 class="rt">Cảm ơn mọi người ✦</h2><p class="rk">Chúc cả nhà một năm mới thật nhiều niềm vui.<br>Hẹn gặp lại Giáng sinh 2027!</p><button class="btn" id="rSave" type="button">Lưu ảnh recap</button><button class="btn ghost sm" id="rAgain" type="button">Xem lại từ đầu</button>`, 0]);
   $("rslides").innerHTML = sl.map(s => `<section class="rs">${s[0]}</section>`).join("");
@@ -1343,6 +1377,23 @@ $("recapBtn").addEventListener("click", openRecap);
 $("recapBig").addEventListener("click", openRecap);
 function updateRecapUI() { const on = recapOpen(); $("recapBtn").hidden = !on; $("recapBig").hidden = !on; }
 updateRecapUI();
+
+/* list of all cards, with search by name */
+function renderList() {
+  const q = $("lQ").value.trim().toLowerCase().normalize("NFC"), box = $("lBox");
+  const items = LIST.map((w, i) => [w, i]).filter(([w]) => !q || w.name.toLowerCase().normalize("NFC").includes(q)).reverse();
+  box.innerHTML = items.length ? items.map(([w, i]) => `<button type="button" data-i="${i}"><i style="background-image:url(${envURL(w.c, !!w.p)})"></i><span>${esc(w.name)}</span><small>${w.id === DEV ? "của bạn" : w.p ? "có ảnh" : ""}</small></button>`).join("") : `<p>${LIST.length ? "Không tìm thấy tên này" : "Chưa có thiệp nào"}</p>`;
+  $("lT").textContent = `Tất cả thiệp (${LIST.length})`;
+}
+$("listBtn").addEventListener("click", () => { $("lQ").value = ""; renderList(); openM("mList"); });
+$("lQ").addEventListener("input", renderList);
+$("lX").addEventListener("click", () => closeM("mList"));
+$("lBox").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  const i = +b.dataset.i, card = cardsEl.querySelector(`.card[data-i="${i}"]`);
+  closeM("mList");
+  if (card) setTimeout(() => openCardFX(i, card), 260); else { showCard(i); mat($("vCard")); openM("mView"); }
+});
 
 /* boot */
 build(); sizeFx(); requestAnimationFrame(loop);
