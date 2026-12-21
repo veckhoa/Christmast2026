@@ -20,12 +20,21 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /wishes/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['name','msg','c','ts'])
+      allow create: if request.resource.data.keys().hasOnly(['name','msg','c','ts','p'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
         && request.resource.data.msg is string
         && request.resource.data.msg.size() > 0 && request.resource.data.msg.size() <= 200
         && request.resource.data.c is string && request.resource.data.c.size() <= 9
+        && (!('p' in request.resource.data) || (request.resource.data.p is string && request.resource.data.p.size() <= 40))
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+    match /photos/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['d','ts'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() <= 700000
         && request.resource.data.ts == request.time;
       allow update, delete: if false;
     }
@@ -52,7 +61,7 @@ const FIREBASE_CONFIG = {
 
 `apiKey` của Firebase được phép để công khai trong web. Bảo vệ dữ liệu là việc của Rules ở bước 3.
 
-**Xoá lời chúc không phù hợp:** vào Firestore Database → collection `wishes` → chọn document → Delete. Cây trên điện thoại mọi người cập nhật ngay.
+**Xoá lời chúc không phù hợp:** vào Firestore Database → collection `wishes` → chọn document → Delete. Nếu thiệp có ảnh, document đó có trường `p` (mã ảnh): vào collection `photos`, tìm document có đúng mã đó và xoá luôn ảnh. Cây trên điện thoại mọi người cập nhật ngay.
 
 ---
 
