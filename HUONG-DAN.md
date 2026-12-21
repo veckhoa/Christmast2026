@@ -103,6 +103,18 @@ Bầu trời đổi theo **giờ trên điện thoại của người xem**:
 
 Cảnh tự cập nhật mỗi phút. Muốn xem thử giờ khác, thêm `?gio=21` vào cuối địa chỉ web (ví dụ `https://christmast2026.netlify.app/?gio=21`). Đừng dùng địa chỉ có `?gio=` để làm mã QR.
 
+## Pháo hoa và hiệu ứng Giáng sinh
+
+- **Pháo hoa tự bắn** từ 17h ngày 24/12 đến hết ngày 25/12 (theo giờ trên điện thoại người xem). Khoảng 30 giây một lần, pháo hoa xếp thành chữ **MERRY CHRISTMAS** trên trời.
+- **Xe tuần lộc của ông già Noel** bay ngang trời vào ban đêm (dịp Giáng sinh thì bay cả ban ngày), con tuần lộc đầu có mũi đỏ.
+- **Cực quang** xanh tím uốn lượn trên trời đêm.
+- **Chạm lên bầu trời** để tự bắn pháo hoa. Chạm xuống tuyết thì tóe ra tia sáng nhỏ.
+- Khi một thiệp mới được treo lên cây, kể cả thiệp người khác vừa gửi, chỗ đó sẽ lóe sáng.
+- Dòng chữ dưới tiêu đề đếm ngược số ngày đến Giáng sinh.
+
+**Xem thử ngay (demo):** thêm `?demo` vào cuối địa chỉ: https://veckhoa.github.io/Christmast2026/?demo
+Chế độ demo bật pháo hoa dày hơn, trời đêm, cực quang và xe tuần lộc bay thường xuyên. Lời chúc gửi ở chế độ demo vẫn lưu thật lên cây chung. Đừng dùng link có `?demo` để làm mã QR.
+
 ## Cách web hoạt động
 
 1. Quét QR → nhập tên → viết lời chúc → **Treo lên cây**.
