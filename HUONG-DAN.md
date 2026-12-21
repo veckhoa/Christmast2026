@@ -79,7 +79,6 @@ service cloud.firestore {
     match /wishes/{id} {
       allow read: if true;
       allow create: if isOwner() || (validWish(id)
-        && !('p' in request.resource.data)
         && !bad(request.resource.data.name) && !bad(request.resource.data.msg)
         && !exists(/databases/$(database)/documents/pending/$(id))
         && onePerPhone(id));
@@ -224,12 +223,12 @@ Thiệp có từ trong danh sách không lên cây chung mà vào hàng chờ `p
 - `SOFT`: từ tuỳ ngữ cảnh, chỉ chặn ở web.
 - `ALLOW`: cụm từ được bỏ qua, ví dụ "bầu trời".
 
-Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Thiệp có ảnh cũng vào hàng chờ để chủ cây xem ảnh trước.
+Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh được bộ nhận diện trong thư mục `loc-anh` kiểm tra ngay trên máy người gửi. Ảnh nghi khiêu dâm, hở hang, hoặc không kiểm tra được thì thiệp vào hàng chờ, ảnh bình thường lên cây ngay. Bộ lọc có thể sai và không nhận ra ảnh bạo lực, xúc phạm; gặp ảnh xấu thì mở thiệp và bấm **Xoá thiệp này**. Chỉnh độ chặt bằng `SAFE_MAX` trong `index.html` (nhỏ hơn là chặt hơn). Khi đưa web lên nơi khác, nhớ chép cả thư mục `loc-anh` và `og.jpg`.
 
 ## Tim, trả lời, xoá thiệp
 
 - **Thả tim:** mỗi điện thoại thả được 1 tim cho mỗi thiệp, bấm lại để bỏ. Số tim nằm ở trường `h` của thiệp, danh sách máy đã thả nằm ở `likes`.
-- **Trả lời:** ai cũng trả lời được thiệp của nhau. Câu trả lời nằm ở `replies`. Có từ cấm thì vào `pending` chờ duyệt. Người có thiệp thấy số đỏ cạnh nút **Xem thiệp của bạn** khi có trả lời mới.
+- **Trả lời:** ai cũng trả lời được thiệp của nhau. Câu trả lời nằm ở `replies`. Có từ cấm thì vào `pending` chờ duyệt. Khi có trả lời mới, chủ thiệp và những người đã trả lời trong thiệp đó thấy bảng thông báo lúc mở web (hoặc ngay lập tức nếu đang mở), chạm vào để xem. Web không gửi được thông báo khi đã đóng.
 - **Xoá thiệp ngay trên web:** ở chế độ chủ cây và đã đăng nhập Google, mở thiệp rồi bấm **Xoá thiệp này** hai lần. Ảnh và câu trả lời của thiệp cũng bị xoá, người gửi có thể gửi thiệp mới.
 
 ## Aura của thiệp

@@ -132,7 +132,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
     </div>
     <p class="aulab" id="auLab">Aura cho thiệp: <b id="auName">Không</b></p>
     <div id="auras" role="radiogroup" aria-labelledby="auLab"></div>
-    <p class="warn" id="picNote" hidden>Thiệp có ảnh sẽ hiện cho mọi người sau khi chủ cây xem và duyệt.</p>
+    <p class="warn" id="picNote" hidden></p>
     <p class="warn">Lưu ý: mỗi người chỉ gửi được <b>1 thiệp</b>, gửi rồi thì không sửa hay gửi lại được.</p>
     <div class="row">
       <button class="btn ghost" type="button" id="back">◀</button>
@@ -159,6 +159,15 @@ body[data-st=tree] .tree-ui{display:block}
 #sndBtn{position:fixed;z-index:25;top:calc(env(safe-area-inset-top) + 16px);right:16px;display:grid;place-items:center;padding:0;width:44px}
 body[data-st=tree] #sndBtn{top:calc(env(safe-area-inset-top) + 76px)}
 body[data-st=anim] #sndBtn,body[data-st=write] #sndBtn{visibility:hidden}
+#notice{position:fixed;z-index:26;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);width:min(calc(100% - 36px),360px);transform:translateX(-50%);display:flex;align-items:stretch;animation:nin .5s steps(6) both}
+#notice[hidden],body[data-st=anim] #notice,body[data-st=write] #notice,body.recapping #notice{display:none}
+body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
+@keyframes nin{from{opacity:0;transform:translate(-50%,40px)}to{opacity:1;transform:translate(-50%,0)}}
+#notice button{border:0;background:none;color:var(--ink);cursor:pointer;text-align:left}
+#nGo{flex:1;min-width:0;padding:10px 0 10px 14px;border-left:8px solid #c8323c}
+#nGo b{display:block;font-weight:400;font-size:22px;line-height:1.05;overflow-wrap:anywhere}
+#nGo span{display:block;margin-top:3px;font-size:19px;line-height:1.05;color:#8a5a14;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nX{flex:none;width:46px;font-size:22px;text-align:center}
 #sndBtn .off{display:none}
 #sndBtn[aria-pressed=false] .off{display:block}
 #addBtn .nb{display:inline-block;margin-left:8px;padding:0 7px;background:#c8323c;color:#fff}
@@ -195,6 +204,10 @@ body[data-st=anim] #sndBtn,body[data-st=write] #sndBtn{visibility:hidden}
   <button class="btn sm" id="recapBtn" type="button" hidden>Recap</button>
   <button class="btn sm ghost" id="modBtn" type="button" hidden>Duyệt<span id="modN"></span></button>
 </header>
+<div id="notice" class="px" role="status" hidden>
+  <button type="button" id="nGo"><b id="nText"></b><span id="nSub"></span></button>
+  <button type="button" id="nX" aria-label="Ẩn thông báo">✕</button>
+</div>
 <footer id="bot" class="tree-ui">
   <div class="row"><button class="btn ghost" id="listBtn" type="button" aria-label="Danh sách thiệp">☰ Thiệp</button><button class="btn" id="addBtn" type="button">+ Viết lời chúc</button></div>
 </footer>
@@ -940,6 +953,7 @@ async function makeStore() {
         demo: false,
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), { includeMetadataChanges: true }, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })), !snap.metadata.fromCache), e => toast("Lỗi tải lời chúc: " + e.code)); },
         async add(w) {
+          if (w.scan && await w.scan) w.flag = true;
           const id = wishId(w.name), lock = F.doc(db, "devices", DEV);
           if (!w.flag && (await F.getDoc(F.doc(db, "wishes", DEV))).exists()) throw { code: "already-sent" };
           const last = await F.getDoc(lock); /* which card this phone sent before */
@@ -985,6 +999,10 @@ async function makeStore() {
           }
         },
         watchReplies(id, cb) { return F.onSnapshot(F.query(F.collection(db, "replies"), F.where("w", "==", id), F.limit(200)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb(null)); },
+        async lastReply(id) {
+          const s = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", id), F.limit(200)));
+          return s.docs.map(d => d.data({ serverTimestamps: "estimate" })).filter(d => d.k !== ME).sort((a, b) => b.ts.toMillis() - a.ts.toMillis())[0];
+        },
         async reply(it) {
           const doc = { w: it.w, name: it.name, msg: it.msg, k: ME, ts: F.serverTimestamp() };
           if (!it.flag) {
@@ -1051,6 +1069,7 @@ async function makeStore() {
     demo: true,
     subscribe(cb) { subs.push(cb); cb(list.slice(), true); },
     async add(w) {
+      if (w.scan && await w.scan) w.flag = true;
       if (list.some(isMine) || PEND.some(isMine)) throw { code: "already-sent" };
       const it = { id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, a: w.a, ts: Date.now() };
       if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
@@ -1060,6 +1079,7 @@ async function makeStore() {
     },
     async like(id, on) { list = list.map(w => w.id === id ? { ...w, h: (w.h | 0) + (on ? 1 : -1) } : w); keep(); },
     watchReplies(id, cb) { const f = () => cb(REP.filter(x => x.w === id)); repSubs.add(f); f(); return () => repSubs.delete(f); },
+    async lastReply(id) { return REP.filter(x => x.w === id).at(-1); },
     async reply(it) {
       const d = { id: it.id, w: it.w, name: it.name, msg: it.msg, k: ME, ts: Date.now() };
       if (it.flag) { PEND.push(d); savePend(); pendSubs.forEach(f => f(PEND.slice())); return { pending: true }; }
@@ -1298,9 +1318,35 @@ $("fName").addEventListener("submit", e => {
 $("viewOnly").addEventListener("click", async () => { state("anim"); await runFX({}); state("tree"); });
 $("back").addEventListener("click", () => state(treeShowAt ? "tree" : "name"));
 $("msg").addEventListener("input", () => { $("cnt").textContent = $("msg").value.length; });
+/* cards this phone follows: its own cards and cards it has replied to, with the number of replies already seen */
+const SEEN = "christmast2026-rseen";
+const follow = (id, n) => { const s = jget(SEEN, {}); s[id] = Math.max(0, n); jset(SEEN, s); };
+const newReps = w => { const s = jget(SEEN, {}); return isMine(w) || w.id in s ? Math.max(0, w.r - (s[w.id] | 0)) : 0; };
+let noticeId = "", noticeN = 0, noticeHide = "", noticed = -1;
+async function updateNotice() {
+  const L = LIST.filter(w => w.id !== curId && newReps(w) > 0), total = L.reduce((n, w) => n + newReps(w), 0);
+  if (noticed >= 0 && total > noticed) chime([1047, 1319, 1047, 1568]);
+  noticed = total;
+  const w = L.find(isMine) || L[0], el = $("notice"), key = w ? w.id + ":" + w.r : "";
+  el.hidden = !w || key === noticeHide;
+  if (!w || (noticeId === w.id && noticeN === w.r)) return;
+  noticeId = w.id; noticeN = w.r;
+  const n = newReps(w), own = isMine(w) || (NAME && w.name === NAME), where = own ? "thiệp của bạn" : `thiệp của ${w.name}`;
+  $("nText").textContent = `${n} trả lời mới ở ${where}`; $("nSub").textContent = "Chạm để xem ▶";
+  const last = await store.lastReply(w.id).catch(() => null); /* who wrote it, and the first words */
+  if (last && noticeId === w.id && noticeN === w.r) { $("nText").textContent = n > 1 ? `${last.name} và ${n - 1} trả lời khác ở ${where}` : `${last.name} đã trả lời ${own ? "thiệp của bạn" : "ở " + where}`; $("nSub").textContent = `“${last.msg.length > 60 ? last.msg.slice(0, 60) + "..." : last.msg}”`; }
+}
+$("nX").addEventListener("click", () => { noticeHide = noticeId + ":" + noticeN; $("notice").hidden = true; });
+$("nGo").addEventListener("click", async () => {
+  if (animating) return;
+  const id = noticeId; if (!LIST.some(w => w.id === id)) return;
+  if (document.body.dataset.st !== "tree") { state("anim"); await runFX({}); state("tree"); }
+  const i = LIST.findIndex(w => w.id === id), b = cardsEl.querySelector(`.card[data-i="${i}"]`);
+  if (b) openCardFX(i, b);
+});
 function updateSentUI() {
   const sent = hasSent();
-  const mine = LIST.find(isMine), fresh = sent && mine ? Math.max(0, mine.r - (jget("christmast2026-rseen", {})[mine.id] | 0)) : 0;
+  const mine = LIST.find(isMine), fresh = sent && mine ? newReps(mine) : 0;
   $("addBtn").innerHTML = sent ? "Xem thiệp của bạn" + (fresh ? `<span class="nb" aria-label="${fresh} trả lời mới">${fresh}</span>` : "") : "+ Viết lời chúc";
   $("fName").hidden = sent;
   $("nameNote").textContent = sent ? "Bạn đã treo thiệp lên cây rồi. Mỗi người chỉ gửi được 1 thiệp." : "✦ Mỗi người chỉ gửi được 1 thiệp ✦";
@@ -1383,12 +1429,47 @@ async function compressImg(file) {
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
-function clearPhoto() { PHOTO = ""; $("picNote").hidden = true; $("picPrev").hidden = true; $("picImg").removeAttribute("src"); $("picBtn").textContent = "+ Đính kèm ảnh"; }
+/* ---------------- PHOTO FILTER ----------------
+   Ảnh được kiểm tra ngay trên máy người gửi (thư mục loc-anh), không gửi đi đâu.
+   Điểm nhạy cảm từ SAFE_MAX trở lên, hoặc không kiểm tra được, thì thiệp vào phần Duyệt.
+   Muốn lọc chặt hơn thì giảm SAFE_MAX, thoáng hơn thì tăng. */
+const SAFE_MAX = .35;
+let netP = null, scanP = null;
+function loadNet() {
+  return netP = netP || (async () => {
+    if (!window.tf) await new Promise((ok, no) => { const e = document.createElement("script"); e.src = "loc-anh/tf.min.js"; e.onload = ok; e.onerror = () => no(new Error("tf")); document.head.appendChild(e); });
+    await tf.ready(); return tf.loadGraphModel("loc-anh/model.json");
+  })().catch(e => { netP = null; throw e; });
+}
+/* the highest score over the whole photo and square cuts of it, so a small part is not missed */
+async function photoScore(src) {
+  const net = await loadNet(), im = new Image(); im.src = src; await im.decode();
+  const W = im.naturalWidth, H = im.naturalHeight, m = Math.min(W, H), cuts = [[0, 0, W, H]];
+  if (Math.max(W, H) / m > 1.12) for (const k of [0, .5, 1]) cuts.push([(W - m) * k, (H - m) * k, m, m]);
+  const z = m * .6; cuts.push([(W - z) / 2, (H - z) / 2, z, z]);
+  let top = 0;
+  for (const [x, y, w, h] of cuts) {
+    const c = mk(224, 224), g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, x, y, w, h, 0, 0, 224, 224);
+    const out = tf.tidy(() => net.predict(tf.browser.fromPixels(c).toFloat().div(255).reshape([1, 224, 224, 3])));
+    const p = await out.data(); out.dispose(); /* Drawing, Hentai, Neutral, Porn, Sexy */
+    const v = p[1] + p[3] + p[4]; if (!(v >= 0)) throw new Error("score"); top = Math.max(top, v);
+  }
+  return top;
+}
+window.photoScore = photoScore; /* để kiểm tra nhanh trong console */
+/* true = the photo needs the owner's review. Any failure or a very slow network also means review */
+const scanPhoto = src => Promise.race([photoScore(src).then(v => v >= SAFE_MAX), sleep(25000).then(() => true)]).catch(e => { console.warn("photo filter", e); return true; });
+function showScan(src) {
+  const n = $("picNote"), p = scanP = scanPhoto(src); if (OWNER && authed) return;
+  n.hidden = false; n.textContent = "Đang kiểm tra ảnh...";
+  p.then(bad => { if (scanP !== p) return; n.hidden = !bad; n.textContent = "Ảnh này cần chủ cây xem trước. Mọi người sẽ thấy thiệp sau khi được duyệt."; });
+}
+function clearPhoto() { PHOTO = ""; scanP = null; $("picNote").hidden = true; $("picPrev").hidden = true; $("picImg").removeAttribute("src"); $("picBtn").textContent = "+ Đính kèm ảnh"; }
 $("pic").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
   if (!f) return;
   $("picBtn").textContent = "Đang xử lý...";
-  try { PHOTO = await compressImg(f); $("picImg").src = PHOTO; $("picPrev").hidden = false; $("picNote").hidden = OWNER && authed; }
+  try { PHOTO = await compressImg(f); $("picImg").src = PHOTO; $("picPrev").hidden = false; showScan(PHOTO); }
   catch (err) { toast("Không đọc được ảnh này, thử ảnh khác nhé"); }
   $("picBtn").textContent = PHOTO ? "Đổi ảnh" : "+ Đính kèm ảnh";
 });
@@ -1407,23 +1488,26 @@ $("fMsg").addEventListener("submit", async e => {
   animating = false;
   const w = { name: NAME, msg: m, photo: PHOTO, a: AURA, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
   const dirty = badWords(NAME + " " + m).length > 0;
-  w.flag = dirty || (!!PHOTO && !(OWNER && authed)); /* photos wait for the owner too */
+  w.flag = dirty;
+  if (PHOTO && !(OWNER && authed) && scanP) w.scan = scanP; /* sensitive photos wait for the owner */
   pendingKey = keyOf(w);
   if (OWNER) DEV = newId(); /* every card from the owner gets its own id */
   state("anim");
-  let failed = false, waits = false;
-  store.add(w).then(r => {
+  let failed = false, waits = false, settled = false;
+  const adding = store.add(w).then(r => {
     waits = !!(r && r.pending && w.photo && !dirty);
+    if (r && !r.pending) follow(wishId(w.name), 0);
     if (r && r.pending) { try { localStorage.setItem(mineKey, JSON.stringify({ id: wishId(w.name), name: w.name, msg: w.msg, c: w.c, a: w.a, p: w.photo ? DEV : "", ts: Date.now() })); } catch (e) {} LIST = withMine(LIST).map(norm); }
     if (!OWNER) markSent(); updateSentUI();
   }).catch(err => {
     failed = true; pendingKey = null; renderCards();
     if (err.code === "already-sent" || err.code === "permission-denied") { markSent(); updateSentUI(); toast(ALREADY); }
     else toast("Chưa gửi được lời chúc: " + (err.code || err.message));
-  });
+  }).finally(() => { settled = true; });
   await runFX({ panel, words, color: w.c, aura: w.a }); pickAura("");
   $("msg").value = ""; $("cnt").textContent = "0"; clearPhoto();
   state("tree");
+  if (w.scan && !settled) { toast("Đang kiểm tra ảnh, chờ một chút nhé..."); await adding; }
   if (!failed) toast(waits ? "Đã nhận thiệp! Mọi người sẽ thấy sau khi chủ cây duyệt ảnh ✦" : "Lời chúc của bạn đã được treo lên cây ✦");
   updateSentUI();
 });
@@ -1508,7 +1592,7 @@ function showExtras() {
   REPLIES = []; $("rForm").hidden = true; $("rMsg").value = ""; $("rName").value = NAME; $("vCard").scrollTop = 0;
   $("vDel").hidden = !OWNER || w.local; $("vDel").textContent = "Xoá thiệp này"; $("vDel").disabled = false; delete $("vDel").dataset.sure;
   paintLike(); paintReplies();
-  if (isMine(w) && w.r) { const s = jget("christmast2026-rseen", {}); s[w.id] = w.r; jset("christmast2026-rseen", s); updateSentUI(); }
+  if (isMine(w) || w.id in jget(SEEN, {})) { follow(w.id, w.r); updateSentUI(); updateNotice(); }
   if (!w.local) stopRep = store.watchReplies(w.id, l => {
     if (curId !== w.id) return;
     if (!l) { toast("Chưa tải được các câu trả lời"); return; }
@@ -1546,6 +1630,7 @@ $("rForm").addEventListener("submit", async e => {
   btn.disabled = true;
   try {
     if (w.local) mineOnly(); else if ((await store.reply(it)).pending) mineOnly();
+    else follow(w.id, Math.max(w.r, (LIST.find(x => x.id === w.id) || w).r, jget(SEEN, {})[w.id] | 0)); /* from now on, new replies here are announced */
     lastReply = Date.now();
     if (!NAME) { NAME = name; $("name").value = name; try { localStorage.setItem("noel-name", name); } catch (e) {} }
     if (document.activeElement) document.activeElement.blur();
@@ -1647,7 +1732,7 @@ paintSound();
 function closeView() {
   if (stopRep) { stopRep(); stopRep = null; } curId = "";
   if (document.activeElement && $("rForm").contains(document.activeElement)) document.activeElement.blur();
-  closeM("mView");
+  closeM("mView"); updateNotice();
   if (openBtn && openBtn.isConnected) { const b = openBtn; b.style.visibility = ""; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
   openBtn = null;
 }
@@ -1833,9 +1918,9 @@ function hl(text, words) {
 function renderMod() {
   $("modN").textContent = PENDING.length || "";
   const box = $("modBox");
-  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} mục đang chờ bạn duyệt (từ nhạy cảm hoặc có ảnh). Người gửi vẫn thấy trên máy họ, người khác thì không.` : pendLoaded ? "Không có gì chờ duyệt." : "Đang tải thiệp chờ duyệt...";
+  $("modInfo").textContent = !authed ? "Thiệp chờ duyệt chỉ tài khoản Google của chủ cây xem được." : PENDING.length ? `${PENDING.length} mục đang chờ bạn duyệt (từ hoặc ảnh nhạy cảm). Người gửi vẫn thấy trên máy họ, người khác thì không.` : pendLoaded ? "Không có gì chờ duyệt." : "Đang tải thiệp chờ duyệt...";
   $("modSign").hidden = authed;
-  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}">${w.w ? `<small>Trả lời thiệp của ${esc((LIST.find(x => x.id === w.w) || { name: "(đã xoá)" }).name)}</small>` : ""}<b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>${bw.length ? "Từ bị phát hiện: " + esc(bw.join(", ")) : w.p ? "Có ảnh đính kèm, cần bạn xem trước" : "Firebase chặn"}${AURAS[w.a] ? " · Aura " + AURAS[w.a][0].toLowerCase() : ""}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">${w.w ? "Duyệt trả lời" : "Duyệt, cho lên cây"}</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
+  box.innerHTML = authed ? PENDING.map((w, i) => { const bw = badWords(w.name + " " + w.msg); return `<div class="mitem" style="--c:${COLORS.includes(w.c) ? w.c : "#c8323c"}">${w.w ? `<small>Trả lời thiệp của ${esc((LIST.find(x => x.id === w.w) || { name: "(đã xoá)" }).name)}</small>` : ""}<b>${hl(w.name, bw)}</b><p>${hl(w.msg, bw)}</p>${w.p ? `<img data-p="${esc(w.p)}" alt="Ảnh đính kèm">` : ""}<small>${bw.length ? "Từ bị phát hiện: " + esc(bw.join(", ")) : w.p ? "Ảnh có thể nhạy cảm, cần bạn xem trước" : "Firebase chặn"}${AURAS[w.a] ? " · Aura " + AURAS[w.a][0].toLowerCase() : ""}</small><div class="row"><button class="btn" type="button" data-a="ok" data-i="${i}">${w.w ? "Duyệt trả lời" : "Duyệt, cho lên cây"}</button><button class="btn ghost" type="button" data-a="del" data-i="${i}">Xoá</button></div></div>`; }).join("") : "";
   box.querySelectorAll("img[data-p]").forEach(im => loadPhoto(im.dataset.p).then(d => { if (d) im.src = d; else im.remove(); }));
 }
 function startModeration() {
@@ -1894,10 +1979,11 @@ store.subscribe((list, fresh) => {
   if ($("mList").classList.contains("on")) renderList();
   if (curId) {
     const i = LIST.findIndex(w => w.id === curId);
-    if (i >= 0) { cur = i; paintLike(); if (isMine(LIST[i]) && LIST[i].r) { const s = jget("christmast2026-rseen", {}); s[curId] = LIST[i].r; jset("christmast2026-rseen", s); } }
+    if (i >= 0) { cur = i; paintLike(); if (isMine(LIST[i]) || curId in jget(SEEN, {})) follow(curId, LIST[i].r); }
     else if (!animating) { closeView(); toast("Thiệp này vừa được gỡ khỏi cây"); }
   }
-  updateSentUI();
+  { const s = jget(SEEN, {}); let ch = false; for (const w of LIST) if (s[w.id] > w.r) { s[w.id] = w.r; ch = true; } if (ch) jset(SEEN, s); } /* a reply was deleted */
+  updateSentUI(); updateNotice();
 });
 { const m = jget(mineKey, null);
   if (m && !OWNER) store.turnedDown().then(no => {
