@@ -1841,10 +1841,10 @@ store.subscribe((list, fresh) => {
   }
 });
 { const m = jget(mineKey, null);
-  if (m && m.p && !OWNER && !badWords(m.name + " " + m.msg).length) store.turnedDown().then(no => {
+  if (m && !OWNER) store.turnedDown().then(no => {
     if (!no) return;
     try { localStorage.removeItem(mineKey); localStorage.removeItem("christmast2026-sent"); } catch (e) {}
-    LIST = LIST.filter(w => !w.local); shape = null; renderCards(); updateSentUI(); toast("Ảnh của bạn chưa được duyệt. Bạn có thể gửi thiệp khác nhé");
+    LIST = LIST.filter(w => !w.local); shape = null; renderCards(); updateSentUI(); toast(m.p ? "Ảnh của bạn chưa được duyệt. Bạn có thể gửi thiệp khác nhé" : "Bạn có thể gửi thiệp mới nhé");
   }).catch(() => {}); }
 startModeration();
 updateSentUI();
