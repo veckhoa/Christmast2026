@@ -94,8 +94,9 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 .tree-ui{position:fixed;left:0;right:0;z-index:15;display:none;text-align:center;pointer-events:none}
 body[data-st=tree] .tree-ui{display:block}
 #top{top:0;padding:calc(env(safe-area-inset-top) + 14px) 64px 0}
-#top h2{margin:0;color:#fff;font-size:clamp(36px,10vw,48px);font-weight:400;line-height:.9;text-shadow:3px 3px 0 #2f4f9a}
-#count{margin:6px 0 0;color:#fff;font-size:21px;text-shadow:2px 2px 0 #2f4f9a}
+#top h2{margin:0;color:#fff;font-size:clamp(30px,8.6vw,46px);white-space:nowrap;font-weight:400;line-height:.9;text-shadow:3px 3px 0 #2f4f9a}
+#xmasLine{margin:6px 0 0;color:#ffe9a6;font-size:20px;line-height:1.05;text-shadow:2px 2px 0 #2f4f9a}
+#count{margin:2px 0 0;color:#fff;font-size:21px;text-shadow:2px 2px 0 #2f4f9a}
 #qrBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:16px;pointer-events:auto}
 #bot{bottom:0;padding:0 20px calc(env(safe-area-inset-bottom) + 18px)}
 #bot .btn{pointer-events:auto;min-width:230px}
@@ -104,6 +105,7 @@ body[data-st=tree] .tree-ui{display:block}
 </style>
 <header id="top" class="tree-ui">
   <h2>Cây thông lời chúc</h2>
+  <p id="xmasLine"></p>
   <p id="count"></p>
   <p id="badge" hidden>Chế độ thử: lời chúc chỉ lưu trên máy này</p>
   <button class="btn sm" id="qrBtn" type="button" aria-label="Mã QR">QR</button>
@@ -221,7 +223,8 @@ const G = {};
 const hw = y => { const r = (y - G.top) / G.treeH; if (r < 0 || r > 1.05) return 0; const k = r * 9, f = k - Math.floor(k); return (2.5 + r * G.treeH * G.slope) * (.68 + .32 * f); };
 
 /* Ngày / đêm theo giờ của thiết bị. Thử giờ khác: thêm ?gio=21 vào cuối địa chỉ web */
-const FORCE_H = (() => { const v = parseFloat(new URLSearchParams(location.search).get("gio")); return isNaN(v) ? null : v; })();
+const DEMO = new URLSearchParams(location.search).has("demo");
+const FORCE_H = (() => { const v = parseFloat(new URLSearchParams(location.search).get("gio")); return isNaN(v) ? (DEMO ? 21 : null) : v; })();
 function timeInfo() {
   const d = new Date(), h = FORCE_H ?? d.getHours() + d.getMinutes() / 60;
   const dark = h < 5 || h >= 19.5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 17 ? 0 : (h - 17) / 2.5;
@@ -408,6 +411,7 @@ function buildTime() {
   G.cloudA = mix("#fcfdff", "#2c3560", T.dark); G.cloudB = mix("#d6e2f4", "#1c2448", T.dark);
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = top;
   document.body.style.background = bot;
+  const xl = $("xmasLine"); if (xl) xl.textContent = xmasLine();
 }
 
 let treeShowAt = 0, last = performance.now(), shoot = null;
@@ -424,10 +428,12 @@ function loop(now) {
     if (shoot) { const u = (now - shoot.t0) / 800; if (u > 1) shoot = null; else for (let i = 0; i < 8; i++) { S.globalAlpha = (1 - u) * (1 - i / 8); S.fillRect(Math.round(shoot.x - u * 40 + i), Math.round(shoot.y + u * 20 - i * .5), 1, 1); } }
     S.globalAlpha = 1;
   }
+  drawAurora(now, D);
   /* clouds */
   const span = G.W + 60, off = now * .0012;
   for (const c of G.clouds) { const x = Math.round(((c.x + off) % span + span) % span - 40); S.globalAlpha = .9; S.fillStyle = G.cloudA; S.fillRect(x, c.y, c.w, c.h); S.fillStyle = G.cloudB; S.fillRect(x, c.y + c.h, c.w, 1); }
   S.globalAlpha = 1;
+  skyFX(now, dt, D);
   /* lamp light pools */
   for (const l of G.lamps) if (D > .05) { S.globalAlpha = D * .22; S.fillStyle = "#ffd58a"; S.fillRect(l.x - 9, l.yb - 1, 19, 3); S.fillRect(l.x - 6, l.yb - 2, 13, 5); }
   /* tree + its lights */
@@ -446,6 +452,7 @@ function loop(now) {
   }
   S.drawImage(G.frontT, 0, 0);
   for (const l of G.lamps) { S.globalAlpha = 1; S.fillStyle = D > .3 ? "#fff3c0" : "#ffe9a6"; S.fillRect(l.x - 1, l.y, 3, 3); if (D > .05) glow(l.x, l.y + 1, "#ffd58a", D * .45, 4); }
+  drawSleigh(now); stepParts(FRONT, dt, now);
   /* bunting lights */
   S.globalAlpha = 1; S.fillStyle = D > .5 ? "#11131c" : "#3b3b45";
   for (let x = 0; x < G.W; x++) S.fillRect(x, G.bunt[x], 1, 1);
@@ -459,6 +466,145 @@ function loop(now) {
   for (const f of G.snow) { f.y += f.v * dt; f.x += Math.sin(now * .001 + f.p) * .006 * dt; if (f.y > G.H) { f.y = -1; f.x = Math.random() * G.W; } S.fillRect(f.x | 0, f.y | 0, 1, 1); }
   requestAnimationFrame(loop);
 }
+/* ---------------- CHRISTMAS EFFECTS ----------------
+   Pháo hoa tự bắn từ 17h ngày 24/12 đến hết ngày 25/12 (giờ trên điện thoại người xem).
+   Xem thử bất cứ lúc nào: thêm ?demo vào cuối địa chỉ web. */
+function isXmas() { if (DEMO) return true; const d = new Date(), day = d.getDate(); return d.getMonth() === 11 && ((day === 24 && d.getHours() >= 17) || day === 25); }
+function xmasLine() {
+  const d = new Date(), m = d.getMonth(), day = d.getDate();
+  if (isXmas()) return "Giáng sinh vui vẻ! ✦ chạm trời bắn pháo hoa";
+  if (m === 11 && day === 24) return "Tối nay là đêm Giáng sinh, pháo hoa bắt đầu lúc 17h!";
+  if (m === 11 && day < 24) return `Còn ${25 - day} ngày nữa là Giáng sinh`;
+  return "Chạm trời để bắn pháo hoa";
+}
+const FWC = ["#ff4d4d", "#ffd84d", "#5dff8f", "#4dc3ff", "#ff7de9", "#ffffff", "#ffa94d"];
+const BACK = [], FRONT = [], ROCKETS = [];
+let nextRocket = 0, nextText = 0, nextSleigh = 0, sleigh = null, flash = 0;
+const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+
+function burst(arr, x, y, kind, c, n) {
+  n = n || (kind === "ring" ? 52 : kind === "willow" ? 64 : kind === "small" ? 22 : 72);
+  const c2 = pick(FWC);
+  for (let i = 0; i < n; i++) {
+    const a = kind === "ring" ? i / n * Math.PI * 2 : Math.random() * Math.PI * 2;
+    const sp = kind === "ring" ? .04 : kind === "willow" ? rr(.01, .03) : kind === "small" ? rr(.006, .018) : rr(.008, .044);
+    arr.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0,
+      life: kind === "willow" ? rr(2400, 3200) : kind === "small" ? rr(600, 1000) : rr(1200, 1900),
+      c: kind === "willow" ? "#ffcf5a" : (i % 3 ? c : c2), g: kind === "willow" ? .000018 : .00004,
+      drag: kind === "willow" ? .9985 : .997, tw: kind === "crackle" });
+  }
+  if (arr.length > 2400) arr.splice(0, arr.length - 2400);
+}
+function launch(x) {
+  ROCKETS.push({ x: x ?? rr(G.W * .08, G.W * .92), y: G.hor - 2, ty: rr(10, Math.max(18, G.hor * .5)), vy: -rr(.075, .1), c: pick(FWC), k: pick(["peony", "peony", "ring", "willow", "crackle"]), ph: Math.random() * 6 });
+}
+const FONT = {
+  M: ["#...#", "##.##", "#.#.#", "#...#", "#...#"], E: ["####", "#...", "###.", "#...", "####"],
+  R: ["###.", "#..#", "###.", "#.#.", "#..#"], Y: ["#...#", ".#.#.", "..#..", "..#..", "..#.."],
+  C: [".###", "#...", "#...", "#...", ".###"], H: ["#..#", "#..#", "####", "#..#", "#..#"],
+  I: ["###", ".#.", ".#.", ".#.", "###"], S: [".###", "#...", ".##.", "...#", "###."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#.."], A: [".##.", "#..#", "####", "#..#", "#..#"], " ": ["..", "..", "..", "..", ".."]
+};
+function textShow() {
+  const pts = []; let cx = 0, li = 0;
+  for (const ch of "MERRY CHRISTMAS") {
+    const g = FONT[ch], col = li < 5 ? "#ffd84d" : (li % 2 ? "#ff5a5a" : "#5dff8f");
+    g.forEach((row, j) => [...row].forEach((p, i) => { if (p === "#") pts.push([cx + i, j, col]); }));
+    cx += g[0].length + 1; li++;
+  }
+  const w = cx - 1, x0 = Math.round((G.W - w) / 2), y0 = Math.max(Math.ceil(112 / G.s), G.top - 17), sx = G.cx, sy = y0 + 2;
+  burst(BACK, sx, sy, "peony", "#ffffff", 30); flash = 1;
+  for (const [px, py, c] of pts) BACK.push({ text: true, sx, sy, x: sx, y: sy, tx: x0 + px, ty: y0 + py, ox: rr(-25, 25), oy: rr(-18, 10), t: 0, life: 5400, c });
+}
+function stepParts(arr, dt, now) {
+  S.globalCompositeOperation = "lighter";
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const p = arr[i]; p.t += dt;
+    if (p.t >= p.life) { arr[i] = arr[arr.length - 1]; arr.pop(); continue; }
+    let a;
+    if (p.text) {
+      const u = p.t;
+      if (u < 1000) { const e = eOut(u / 1000), arc = Math.sin(e * Math.PI); p.x = p.sx + (p.tx - p.sx) * e + arc * p.ox; p.y = p.sy + (p.ty - p.sy) * e + arc * p.oy; a = 1; }
+      else if (u < 4200) { p.x = p.tx; p.y = p.ty; a = .7 + .3 * Math.sin(now * .015 + p.tx * 1.7); }
+      else { const f = (u - 4200) / 1200; p.y = p.ty + f * f * 12; a = 1 - f; }
+      if (u > 1000 && u < 4200) { S.globalAlpha = a * .22; S.fillStyle = p.c; S.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
+    } else {
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const f = p.t / p.life; a = f < .7 ? 1 : 1 - (f - .7) / .3;
+      if (p.tw && f > .5) a *= Math.random() < .5 ? 1 : .1;
+    }
+    S.globalAlpha = a; S.fillStyle = p.c; S.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+    if (!p.text && a > .5) { S.globalAlpha = a * .3; S.fillRect(Math.round(p.x - p.vx * 45), Math.round(p.y - p.vy * 45), 1, 1); S.globalAlpha = a * .1; S.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
+  }
+  S.globalCompositeOperation = "source-over"; S.globalAlpha = 1;
+}
+function stepRockets(dt) {
+  for (let i = ROCKETS.length - 1; i >= 0; i--) {
+    const r = ROCKETS[i]; r.y += r.vy * dt; r.vy += .00003 * dt; r.ph += dt * .02;
+    const x = Math.round(r.x + Math.sin(r.ph) * .5), y = Math.round(r.y);
+    S.globalAlpha = 1; S.fillStyle = "#fff3c0"; S.fillRect(x, y, 1, 1);
+    S.globalAlpha = .45; S.fillStyle = r.c; S.fillRect(x, y + 1, 1, 3);
+    if (r.y <= r.ty || r.vy >= -.012) { burst(BACK, r.x, r.y, r.k, r.c); flash = Math.min(1, flash + .45); ROCKETS[i] = ROCKETS[ROCKETS.length - 1]; ROCKETS.pop(); }
+  }
+  S.globalAlpha = 1;
+}
+function drawAurora(now, D) {
+  const A = DEMO ? Math.max(D, .9) : D;
+  if (A < .5) return;
+  const k = (A - .5) * 2, cols = ["#3dffb0", "#7cff6a", "#b46bff"];
+  for (let b = 0; b < 3; b++) {
+    S.fillStyle = cols[b];
+    for (let x = 0; x < G.W; x++) {
+      const y0 = Math.round(10 + b * 6 + Math.sin(x * .05 + now * .0004 + b) * 5 + Math.sin(x * .017 - now * .0002) * 4);
+      const h = Math.round(9 + Math.sin(x * .13 + now * .001 + b) * 4);
+      const a = k * .09 * (.45 + .55 * Math.sin(x * .08 - now * .0007 + b * 2));
+      if (a <= 0) continue;
+      S.globalAlpha = a; S.fillRect(x, y0, 1, h); S.globalAlpha = a * .5; S.fillRect(x, y0 - 4, 1, 4);
+    }
+  }
+  S.globalAlpha = 1;
+}
+function drawSleigh(now) {
+  if (!sleigh) return;
+  const u = (now - sleigh.t0) / sleigh.dur;
+  if (u > 1) { sleigh = null; return; }
+  const x = Math.round(-36 + u * (G.W + 52)), y = Math.round(sleigh.y + Math.sin(u * Math.PI * 4) * 3), leg = Math.floor(now / 150) % 2;
+  const R = (a, b, w, h, c) => { S.fillStyle = c; S.fillRect(x + a, y + b, w, h); };
+  S.globalAlpha = 1;
+  R(10, 3, 16, 1, "#d9c38a");
+  [[16, 0], [24, 1]].forEach(([rx, rud]) => {
+    R(rx, 3, 5, 2, "#8a5a33"); R(rx + 4, 1, 2, 2, "#8a5a33");
+    R(rx + 4, 0, 1, 1, "#5b3a1e"); R(rx + 5, -1, 1, 1, "#5b3a1e"); R(rx + 3, -1, 1, 1, "#5b3a1e");
+    R(rx + 6, 2, 1, 1, rud ? "#ff3b3b" : "#3a2414");
+    R(rx + (leg ? 0 : 1), 5, 1, 1, "#5b3a1e"); R(rx + (leg ? 4 : 3), 5, 1, 1, "#5b3a1e");
+  });
+  R(0, 1, 3, 3, "#7a5232"); R(1, 3, 9, 3, "#c8323c"); R(1, 3, 9, 1, "#e0565f"); R(0, 6, 11, 1, "#f2c14e"); R(11, 5, 1, 1, "#f2c14e");
+  R(4, 0, 3, 3, "#c8323c"); R(5, -1, 2, 1, "#f1c27d"); R(5, 0, 2, 1, "#ffffff"); R(4, -2, 3, 1, "#c8323c"); R(3, -2, 1, 1, "#ffffff");
+  if (sleigh.glow) { S.globalAlpha = .5; R(23 + 6, 1, 3, 3, "#ff3b3b"); S.globalAlpha = 1; }
+  BACK.push({ x: x - 1, y: y + 4 + rr(-1, 2), vx: -.004, vy: .003, t: 0, life: rr(500, 900), c: pick(["#ffe38a", "#ffffff", "#ffd84d"]), g: .00001, drag: .995, tw: true });
+}
+function xmasTick(now) {
+  const X = isXmas();
+  if (X && now > nextRocket) { launch(); if (Math.random() < .3) launch(); nextRocket = now + (DEMO ? rr(250, 700) : rr(600, 1500)); }
+  if (X) { if (!nextText) nextText = now + 3500; else if (now > nextText) { textShow(); nextText = now + (DEMO ? 15000 : 28000); } }
+  if (!nextSleigh) nextSleigh = now + (DEMO ? 2500 : 15000);
+  if (!sleigh && now > nextSleigh) {
+    if (X || G.T.dark > .5) sleigh = { t0: now, dur: DEMO ? 8000 : 10000, y: rr(Math.ceil(118 / G.s), Math.max(Math.ceil(118 / G.s) + 4, G.top + G.treeH * .25)), glow: G.T.dark > .5 };
+    nextSleigh = now + (DEMO ? 12000 : X ? 35000 : 60000);
+  }
+}
+function skyFX(now, dt, D) {
+  xmasTick(now);
+  if (flash > .01) { S.globalAlpha = flash * .12 * (.3 + D); S.fillStyle = "#fff2d0"; S.fillRect(0, 0, G.W, G.hor); S.globalAlpha = 1; flash *= Math.pow(.996, dt); }
+  stepRockets(dt); stepParts(BACK, dt, now);
+}
+scene.addEventListener("pointerdown", e => {
+  if (document.body.dataset.st !== "tree") return;
+  const gx = e.clientX / G.s, gy = (e.clientY - G.offY) / G.s;
+  if (gy < G.hor - 4) { burst(FRONT, gx, gy, pick(["peony", "ring", "crackle", "willow"]), pick(FWC), 40); flash = Math.min(1, flash + .5); }
+  else burst(FRONT, gx, gy, "small", "#ffffff", 16);
+});
+
 setInterval(() => { if (!animating) buildTime(); }, 60000);
 
 /* ---------------- CARDS ON TREE ---------------- */
@@ -497,8 +643,9 @@ function renderCards() {
     const left = (p.x - L.cw / 2) * G.s, top = G.offY + (p.y - L.ch / 2) * G.s;
     return `<button class="card${isNew ? " pop" : ""}" type="button" data-i="${i}" aria-label="Thiệp của ${esc(w.name)}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${(L.cw * G.s).toFixed(1)}px;height:${(L.ch * G.s).toFixed(1)}px;background-image:url(${envURL(w.c)});${isNew ? "" : `animation-delay:-${(i * .37 % 3).toFixed(2)}s`}"></button>`;
   }).join("");
+  if (cardsReady) LIST.forEach((w, i) => { if (!seen.has(w.id) && !(pendingKey && keyOf(w) === pendingKey)) burst(FRONT, L.pts[i].x, L.pts[i].y, "small", w.c, 18); });
   LIST.forEach(w => { if (!(pendingKey && keyOf(w) === pendingKey)) seen.add(w.id); });
-  $("count").textContent = LIST.length ? `${LIST.length} lời chúc · chạm vào thiệp để đọc` : "Chưa có lời chúc nào, hãy là người đầu tiên!";
+  $("count").textContent = LIST.length ? `${LIST.length} lời chúc · chạm thiệp để đọc` : "Hãy là người đầu tiên treo thiệp!";
 }
 function cardsOn() { cardsReady = true; cardsEl.classList.add("ready"); }
 
@@ -646,7 +793,7 @@ function runFX(o) {
           const w = E.w + (F.w2 - E.w) * u, p = w / 16;
           X.save(); X.translate(x, y); X.rotate(Math.sin(u * Math.PI * 2) * .35 * (1 - u)); drawEnv(X, -w / 2, -p * 6, p, o.color, 1, 1, 0, 1); X.restore();
         } else {
-          if (!landed) { landed = true; pendingKey = null; renderCards(); }
+          if (!landed) { landed = true; pendingKey = null; renderCards(); if (flight) { burst(FRONT, flight.x2 / G.s, (flight.y2 - G.offY) / G.s, "small", "#ffe27a", 28); flash = .6; } }
           if (flight) {
             const e = clamp((t - 3900) / 450); X.globalAlpha = 1 - e; X.fillStyle = "#ffe27a";
             for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 6 + 40 * eOut(e); X.fillRect(Math.round(flight.x2 + Math.cos(a) * r - 2), Math.round(flight.y2 + Math.sin(a) * r - 2), 4, 4); }
