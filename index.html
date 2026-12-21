@@ -102,13 +102,13 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 #mView.tint::before{opacity:.5}
 .aulab{margin:14px 0 0;font-size:21px;line-height:1}
 .aulab b{font-weight:400;color:#8a5a14}
-#auras{display:grid;grid-template-columns:repeat(8,1fr);margin:2px -4px 0}
-#auras button{display:grid;place-items:center;height:46px;padding:0;border:0;background:none;cursor:pointer}
-#auras i{display:block;width:26px;height:26px;background:var(--a);box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge);transition:transform .15s steps(3)}
-#auras button[aria-checked=true] i{transform:scale(1.12);box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge),0 0 0 6px #fffdf0,0 0 14px 8px var(--a)}
-#auras .none i{background:linear-gradient(45deg,#fffaf0 44%,#c8323c 44% 56%,#fffaf0 56%)}
-#auras .none[aria-checked=true] i{box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge),0 0 0 6px #fffdf0,0 0 0 8px var(--gold2)}
-#auras .rb i{background:linear-gradient(90deg,#ff5a5a 0 25%,#ffd84d 0 50%,#5dff8f 0 75%,#4dc3ff 0)}
+.auras{display:grid;grid-template-columns:repeat(8,1fr);margin:2px -4px 0}
+.auras button{display:grid;place-items:center;height:46px;padding:0;border:0;background:none;cursor:pointer}
+.auras i{display:block;width:26px;height:26px;background:var(--a);box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge);transition:transform .15s steps(3)}
+.auras button[aria-checked=true] i{transform:scale(1.12);box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge),0 0 0 6px #fffdf0,0 0 14px 8px var(--a)}
+.auras .none i{background:linear-gradient(45deg,#fffaf0 44%,#c8323c 44% 56%,#fffaf0 56%)}
+.auras .none[aria-checked=true] i{box-shadow:3px 0 0 var(--edge),-3px 0 0 var(--edge),0 3px 0 var(--edge),0 -3px 0 var(--edge),0 0 0 6px #fffdf0,0 0 0 8px var(--gold2)}
+.auras .rb i{background:linear-gradient(90deg,#ff5a5a 0 25%,#ffd84d 0 50%,#5dff8f 0 75%,#4dc3ff 0)}
 #sWrite{justify-content:flex-start}
 #fMsg{margin:auto 0;flex:none}
 #fMsg textarea.field{height:6em}
@@ -139,9 +139,9 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
       <div id="picPrev" hidden><img id="picImg" alt="Ảnh đính kèm"><button type="button" id="picX" aria-label="Bỏ ảnh">✕</button></div>
     </div>
     <p class="aulab" id="auLab">Aura cho thiệp: <b id="auName">Không</b></p>
-    <div id="auras" role="radiogroup" aria-labelledby="auLab"></div>
+    <div id="auras" class="auras" role="radiogroup" aria-labelledby="auLab"></div>
     <p class="warn" id="picNote" hidden></p>
-    <p class="warn">Lưu ý: mỗi người chỉ gửi được <b>1 thiệp</b>, gửi rồi thì không sửa hay gửi lại được.</p>
+    <p class="warn">Lưu ý: mỗi người chỉ gửi được <b>1 thiệp</b>, gửi rồi thì không sửa lời chúc hay gửi lại được, chỉ đổi được aura.</p>
     <div class="row">
       <button class="btn ghost" type="button" id="back">◀</button>
       <button class="btn" type="submit" style="flex:3">Treo lên cây ✦</button>
@@ -258,6 +258,13 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 .rnone{margin:0;color:#8a7553;font-size:20px}
 #rForm textarea{height:4.6em}
 #rForm .btn{margin-top:14px}
+#tintBtn[hidden],#tintBox[hidden]{display:none}
+.panel #tintBtn{margin-top:16px}
+#tintBox{margin-top:14px;padding:10px 8px 14px;background:#fffaf0;box-shadow:0 0 0 3px var(--paper2)}
+#tintBox .aulab{margin-top:0}
+#tintBox .auras{margin:2px 0 0}
+#tintBox .row{gap:16px;margin-top:10px;padding:0 6px}
+#tintBox .btn{margin:0}
 .panel #vDel{margin-top:16px;color:#a01f2a}
 .nav{align-items:center;margin-top:18px;padding-top:12px;border-top:3px dashed var(--paper2)}
 .nav span{flex:1;text-align:center;color:#8a7553;font-size:20px}
@@ -285,6 +292,12 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
       <textarea class="field" id="rMsg" maxlength="200" placeholder="Viết câu trả lời..." aria-label="Câu trả lời"></textarea>
       <button class="btn" type="submit">Gửi trả lời</button>
     </form>
+    <button class="btn ghost sm" id="tintBtn" type="button" hidden>✦ Thêm aura</button>
+    <div id="tintBox" hidden>
+      <p class="aulab" id="tintLab">Aura của thiệp: <b id="tintName">Không</b></p>
+      <div id="tints" class="auras" role="radiogroup" aria-labelledby="tintLab"></div>
+      <div class="row"><button class="btn ghost sm" id="tintX" type="button">Huỷ</button><button class="btn sm" id="tintOk" type="button" style="flex:2">Lưu aura</button></div>
+    </div>
     <button class="btn ghost sm" id="vDel" type="button" hidden>Xoá thiệp này</button>
     <div class="row nav">
       <button class="btn ghost sm" id="vPrev" type="button" aria-label="Thiệp trước">◀</button>
@@ -938,6 +951,10 @@ const OWNER_HASH = "8ea09d6d0f6614b1c79a455ede5f3839d08e298c6afe83c013794543e7fb
 const ME = DEV;
 const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+/* every card has a secret that only the phone that sent it knows. Firebase asks for it before the aura can change */
+const KEYS = jget("christmast2026-keys", {}), cardKey = w => w.id.slice(-20);
+const secretOf = k => { if (!KEYS[k]) { KEYS[k] = newId() + newId(); jset("christmast2026-keys", KEYS); } return KEYS[k]; };
+const ownCard = w => isMine(w) || Object.hasOwn(KEYS, cardKey(w));
 const LIKED = new Set(jget("christmast2026-liked", []));
 let OWNER = false;
 try { OWNER = localStorage.getItem("christmast2026-owner") === OWNER_HASH; } catch (e) {}
@@ -972,6 +989,7 @@ async function makeStore() {
             try { await F.setDoc(F.doc(db, "photos", DEV), { d: w.photo, ts: F.serverTimestamp() }); doc.p = DEV; }
             catch (e) { toast("Ảnh chưa lưu được, lời chúc vẫn được treo lên cây"); }
           }
+          await F.setDoc(F.doc(db, "keys", DEV), { s: secretOf(DEV), a: w.a || "", ts: F.serverTimestamp() }).catch(() => {});
           if (!w.flag) {
             try { await put("wishes"); return { pending: false }; }
             catch (e) { if (e.code !== "permission-denied") throw e; } /* Firebase found a banned word: send it for review */
@@ -1023,6 +1041,14 @@ async function makeStore() {
           await F.setDoc(F.doc(db, "pending", it.id), doc);
           return { pending: true };
         },
+        /* a card sent before secrets existed: its phone registers one the next time it opens the web */
+        async claim(w) { const k = cardKey(w); await F.setDoc(F.doc(db, "keys", k), { s: secretOf(k), a: w.a || "", ts: F.serverTimestamp() }); },
+        async setAura(w, a, asOwner) {
+          const b = F.writeBatch(db), k = cardKey(w);
+          if (!asOwner) b.set(F.doc(db, "keys", k), { s: secretOf(k), a, ts: F.serverTimestamp() });
+          b.update(F.doc(db, "wishes", w.id), { a });
+          await b.commit();
+        },
         async delReply(it) {
           const b = F.writeBatch(db);
           b.delete(F.doc(db, "replies", it.id)); b.update(F.doc(db, "wishes", it.w), { r: F.increment(-1) });
@@ -1032,7 +1058,7 @@ async function makeStore() {
           const rs = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", w.id)));
           const b = F.writeBatch(db);
           b.delete(F.doc(db, "wishes", w.id)); if (w.p) b.delete(F.doc(db, "photos", w.p));
-          const k = w.id.slice(-20); if (/^[A-Za-z0-9]{20}$/.test(k)) b.delete(F.doc(db, "devices", k)); /* the "already sent" mark of that phone */
+          const k = w.id.slice(-20); if (/^[A-Za-z0-9]{20}$/.test(k)) { b.delete(F.doc(db, "devices", k)); b.delete(F.doc(db, "keys", k)); } /* the "already sent" mark of that phone */
           rs.docs.slice(0, 400).forEach(d => b.delete(d.ref));
           await b.commit();
         },
@@ -1094,6 +1120,8 @@ async function makeStore() {
       if (it.flag) { PEND.push(d); savePend(); pendSubs.forEach(f => f(PEND.slice())); return { pending: true }; }
       putRep(d); return { pending: false };
     },
+    async claim() {},
+    async setAura(w, a) { list = list.map(x => x.id === w.id ? { ...x, a } : x); keep(); },
     async delReply(it) { REP = REP.filter(x => x.id !== it.id); list = list.map(w => w.id === it.w ? { ...w, r: (w.r | 0) - 1 } : w); saveRep(); keep(); },
     async delWish(w) { list = list.filter(x => x.id !== w.id); REP = REP.filter(x => x.w !== w.id); saveRep(); keep(); },
     async turnedDown() { return false; },
@@ -1325,7 +1353,7 @@ $("fName").addEventListener("submit", e => {
   $("wHead").textContent = `Gửi lời chúc, ${n}!`;
   state("write"); setTimeout(() => $("msg").focus(), 60);
 });
-$("viewOnly").addEventListener("click", async () => { state("anim"); await runFX({}); state("tree"); });
+$("viewOnly").addEventListener("click", async () => { state("anim"); await runFX({}); state("tree"); auraHint(); });
 $("back").addEventListener("click", () => state(treeShowAt ? "tree" : "name"));
 $("msg").addEventListener("input", () => { $("cnt").textContent = $("msg").value.length; });
 /* cards this phone follows: its own cards and cards it has replied to, with the number of replies already seen */
@@ -1392,7 +1420,8 @@ function pickAura(a) {
   AURA = a; $("auName").textContent = a ? AURAS[a][0] : "Không"; wearAura($("fMsg"), a);
   $("auras").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.a === a));
 }
-$("auras").innerHTML = `<button type="button" class="none" role="radio" data-a="" aria-label="Không có aura"><i></i></button>` + Object.entries(AURAS).map(([k, v]) => `<button type="button" role="radio" data-a="${k}" aria-label="Aura ${v[0]}" class="${k === "rainbow" ? "rb" : ""}" style="--a:${v[1]}"><i></i></button>`).join("");
+const AURA_BTNS = `<button type="button" class="none" role="radio" data-a="" aria-label="Không có aura"><i></i></button>` + Object.entries(AURAS).map(([k, v]) => `<button type="button" role="radio" data-a="${k}" aria-label="Aura ${v[0]}" class="${k === "rainbow" ? "rb" : ""}" style="--a:${v[1]}"><i></i></button>`).join("");
+$("auras").innerHTML = $("tints").innerHTML = AURA_BTNS;
 $("auras").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { pickAura(b.dataset.a); if (AURA) chime([784, 1175]); } });
 pickAura("");
 /* aura drawing shared by opening, closing and sending. Rainbow keeps changing colour */
@@ -1551,7 +1580,7 @@ function showCard(i) {
   cur = (i + LIST.length) % LIST.length; curId = LIST[cur].id;
   showExtras();
   const w = LIST[cur], im = $("vImg"), ld = $("vImgLd");
-  $("vCard").style.setProperty("--c", w.c); wearAura($("vCard"), w.a); $("mView").classList.toggle("tint", !!w.a); if (w.a) { $("mView").style.setProperty("--a", AURAS[w.a][1]); auraSparks(); }
+  $("vCard").style.setProperty("--c", w.c); dress(w);
   $("vFrom").textContent = w.name; $("vMsg").textContent = w.msg; $("vPos").textContent = `${cur + 1} / ${LIST.length}`;
   im.hidden = true; im.removeAttribute("src"); ld.textContent = "Đang tải ảnh..."; ld.hidden = !w.p;
   if (w.p) loadPhoto(w.p).then(d => { if (LIST[cur] !== w) return; if (d) { im.src = d; im.hidden = false; ld.hidden = true; } else ld.textContent = "Không tải được ảnh"; });
@@ -1626,6 +1655,7 @@ function paintReplies() {
 }
 function showExtras() {
   const w = LIST[cur];
+  endTint(); paintTintBtn();
   if (stopRep) { stopRep(); stopRep = null; }
   REPLIES = []; $("rForm").hidden = true; $("rMsg").value = ""; $("rName").value = NAME; $("vCard").scrollTop = 0;
   $("vDel").hidden = !OWNER || w.local; $("vDel").textContent = "Xoá thiệp này"; $("vDel").disabled = false; delete $("vDel").dataset.sure;
@@ -1638,6 +1668,42 @@ function showExtras() {
     paintReplies();
   });
 }
+/* change the aura of this phone's own card: colours are tried on at once, and kept only after "Lưu aura" */
+let TINT = null;
+const canTint = w => !!w && !w.local && (ownCard(w) || (OWNER && !!NAME && w.name === NAME));
+const auraHint = () => { const w = LIST.find(isMine); if (!w || w.local || w.a || jget("christmast2026-aurahint", 0)) return; jset("christmast2026-aurahint", 1); toast("Mới: mở thiệp của bạn để thêm aura màu ✦"); };
+const paintTintBtn = () => { const w = LIST[cur]; $("tintBtn").hidden = !!TINT || !canTint(w); $("tintBtn").textContent = w && w.a ? "✦ Đổi aura" : "✦ Thêm aura"; $("tintBox").hidden = !TINT; };
+function dress(w) { wearAura($("vCard"), w.a); $("mView").classList.toggle("tint", !!w.a); if (w.a) { $("mView").style.setProperty("--a", AURAS[w.a][1]); auraSparks(); } }
+function tryTint(a) {
+  const w = LIST[cur]; if (!TINT || !w || w.id !== TINT.id) return;
+  TINT.a = w.a = a; dress(w); $("tintName").textContent = a ? AURAS[a][0] : "Không";
+  $("tints").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.a === a));
+}
+function endTint() { /* put the saved colour back */
+  if (!TINT) return;
+  const w = LIST.find(x => x.id === TINT.id); if (w) w.a = TINT.was;
+  TINT = null; if (w && curId === w.id) dress(w); paintTintBtn();
+}
+$("tintBtn").addEventListener("click", () => {
+  const w = LIST[cur]; if (animating || !canTint(w)) return;
+  TINT = { id: w.id, was: w.a, a: w.a }; tryTint(w.a); paintTintBtn(); $("tintBox").scrollIntoView({ block: "nearest" });
+});
+$("tints").addEventListener("click", e => { const b = e.target.closest("button"); if (b && !$("tintOk").disabled) { tryTint(b.dataset.a); if (b.dataset.a) chime([784, 1175]); } });
+$("tintX").addEventListener("click", () => { if (!$("tintOk").disabled) endTint(); });
+$("tintOk").addEventListener("click", async () => {
+  if (!TINT) return;
+  const w = LIST[cur], { id, a, was } = TINT, b = $("tintOk"); if (a === was) { endTint(); return; }
+  const asOwner = !ownCard(w);
+  if (asOwner && !(await ownerReady())) { toast("Hãy đăng nhập Google của chủ cây để đổi"); return; }
+  b.disabled = true; b.textContent = "Đang lưu...";
+  try {
+    await store.setAura(w, a, asOwner);
+    if (TINT && TINT.id === id) TINT.was = a;
+    const x = LIST.find(y => y.id === id); if (x) x.a = a;
+    toast(a ? `Thiệp của bạn đã có aura ${AURAS[a][0].toLowerCase()} ✦` : "Đã bỏ aura của thiệp"); if (a) chime([659, 784, 1047]);
+  } catch (e) { toast(e.code === "permission-denied" ? "Chỉ máy đã gửi thiệp này mới đổi được aura" : "Chưa lưu được aura: " + (e.code || e.message)); }
+  b.disabled = false; b.textContent = "Lưu aura"; if (TINT && TINT.id === id) endTint();
+});
 const liking = new Set();
 $("likeBtn").addEventListener("click", async () => {
   const w = LIST[cur]; if (!w || liking.has(w.id)) return;
@@ -1768,6 +1834,7 @@ document.addEventListener("visibilitychange", () => { if (!AC) return; if (docum
 paintSound();
 
 function closeView() {
+  endTint();
   if (stopRep) { stopRep(); stopRep = null; } const shown0 = curId; curId = "";
   if (document.activeElement && $("rForm").contains(document.activeElement)) document.activeElement.blur();
   const w = LIST[cur], el = $("vCard"), was = $("mView").classList.contains("on"), r = el.getBoundingClientRect();
@@ -2047,6 +2114,7 @@ state("name");
 store = await makeStore();
 if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
 let shape = null;
+const KEYED = new Set(jget("christmast2026-keyed", []));
 store.subscribe((list, fresh) => {
   LIST = withMine(list).map(norm);
   /* the owner deleted this phone's card: it may send a new one */
@@ -2057,11 +2125,12 @@ store.subscribe((list, fresh) => {
   if ($("mList").classList.contains("on")) renderList();
   if (curId) {
     const i = LIST.findIndex(w => w.id === curId);
-    if (i >= 0) { cur = i; paintLike(); if (isMine(LIST[i]) || curId in jget(SEEN, {})) follow(curId, LIST[i].r); }
+    if (i >= 0) { cur = i; if (TINT && TINT.id === curId) LIST[i].a = TINT.a; paintLike(); paintTintBtn(); if (isMine(LIST[i]) || curId in jget(SEEN, {})) follow(curId, LIST[i].r); }
     else if (!animating) { closeView(); toast("Thiệp này vừa được gỡ khỏi cây"); }
   }
   { const s = jget(SEEN, {}); let ch = false; for (const w of LIST) if (s[w.id] > w.r) { s[w.id] = w.r; ch = true; } if (ch) jset(SEEN, s); } /* a reply was deleted */
   updateSentUI(); updateNotice();
+  if (fresh) for (const w of LIST) if (!w.local && ownCard(w) && !KEYED.has(w.id)) { KEYED.add(w.id); store.claim(w).then(() => jset("christmast2026-keyed", [...KEYED]), () => KEYED.delete(w.id)); }
 });
 { const m = jget(mineKey, null);
   if (m && !OWNER) store.turnedDown().then(no => {

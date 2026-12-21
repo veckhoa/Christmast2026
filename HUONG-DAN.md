@@ -76,6 +76,25 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/replies/$(n.rk))
         && getAfter(/databases/$(database)/documents/replies/$(n.rk)).data.w == id;
     }
+    // aura: chi may giu ma bi mat cua thiep (keys) moi doi duoc
+    function auraOk(id) {
+      let n = request.resource.data;
+      return n.diff(resource.data).affectedKeys().hasOnly(['a'])
+        && id.matches('[\\s\\S]*_' + resource.data.k)
+        && getAfter(/databases/$(database)/documents/keys/$(resource.data.k)).data.a == n.a
+        && getAfter(/databases/$(database)/documents/keys/$(resource.data.k)).data.ts == request.time;
+    }
+    function keyOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['s','a','ts']) && d.s is string && d.s.matches('^[A-Za-z0-9]{40}$')
+        && d.a in ['','gold','red','pink','purple','blue','green','rainbow'] && d.ts == request.time;
+    }
+    match /keys/{k} {
+      allow read: if false;
+      allow create: if k.matches('^[A-Za-z0-9]{20}$') && keyOk();
+      allow update: if keyOk() && request.resource.data.s == resource.data.s;
+      allow delete: if isOwner();
+    }
     match /wishes/{id} {
       allow read: if true;
       allow create: if isOwner() || (validWish(id)
@@ -83,7 +102,7 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/pending/$(id))
         && onePerPhone(id));
       allow delete: if isOwner();
-      allow update: if isOwner() || heartOk(id) || replyCountOk(id);
+      allow update: if isOwner() || auraOk(id) || heartOk(id) || replyCountOk(id);
     }
     match /likes/{k} {
       allow get: if true;
@@ -234,6 +253,8 @@ Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm t
 ## Aura của thiệp
 
 Ở bảng viết lời chúc, người gửi chọn 1 trong 7 màu aura (hoặc không). Màu lưu ở trường `a` của thiệp. Thiệp trên cây phát sáng nhẹ, mở ra thì quả cầu sáng bay từ cây ra, bung sóng pixel, rồi vầng sáng và hạt pixel phập phồng quanh lá thư. Đóng thiệp thì lá thư tan thành bụi cùng màu và bay về đúng chỗ trên cây. Thêm hoặc đổi màu ở `const AURAS` trong `index.html`.
+
+Thiệp đã treo rồi vẫn đổi được aura: người gửi mở thiệp của mình, bấm **Thêm aura** hoặc **Đổi aura**, chọn màu rồi **Lưu aura**. Mỗi thiệp có một mã bí mật chỉ nằm trên máy đã gửi (và trong `keys`, không ai đọc được qua web). Firestore chỉ cho đổi khi đúng mã, nên máy khác không đổi được. Xoá dữ liệu trình duyệt hoặc mở bằng trình duyệt khác thì không đổi được nữa.
 
 ## Nhạc
 
