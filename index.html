@@ -62,6 +62,14 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 .row{display:flex;gap:14px}
 .row .btn{flex:1}
 .cnt{margin:8px 0 0;text-align:right;font-size:18px;color:#8a7553}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pic{display:flex;align-items:center;gap:16px;margin-top:6px;min-height:48px}
+.pic .btn{display:inline-flex;align-items:center;width:auto;margin:0;flex:none}
+#picPrev{position:relative}
+#picPrev[hidden]{display:none}
+#picImg{display:block;height:64px;max-width:120px;object-fit:cover;box-shadow:0 0 0 3px var(--edge)}
+#picX{position:absolute;top:-14px;right:-14px;width:30px;height:30px;border:0;background:var(--edge);color:#ffe9a6;font-size:16px;cursor:pointer}
+.screen{overflow-y:auto}
 .brand{margin:0 0 -10px;color:#ffe9a6;font-size:24px;letter-spacing:2px;text-shadow:2px 2px 0 #2f4f9a}
 .link{background:none;border:0;color:#fff;font-size:24px;min-height:44px;padding:0 10px;text-shadow:2px 2px 0 #2f4f9a;cursor:pointer}
 .shake{animation:shk .3s steps(4)}
@@ -83,6 +91,11 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
     <p class="head" id="wHead">Gửi lời chúc</p>
     <textarea class="field" id="msg" maxlength="200" placeholder="Viết lời chúc Giáng sinh của bạn..."></textarea>
     <p class="cnt"><span id="cnt">0</span>/200</p>
+    <div class="pic">
+      <input type="file" id="pic" accept="image/*" class="vh">
+      <label class="btn ghost sm" for="pic" id="picBtn">+ Đính kèm ảnh</label>
+      <div id="picPrev" hidden><img id="picImg" alt="Ảnh đính kèm"><button type="button" id="picX" aria-label="Bỏ ảnh">✕</button></div>
+    </div>
     <div class="row">
       <button class="btn ghost" type="button" id="back">◀</button>
       <button class="btn" type="submit" style="flex:3">Treo lên cây ✦</button>
@@ -123,12 +136,18 @@ body[data-st=tree] .tree-ui{display:block}
 .modal.on .letter.mat{animation:mat .5s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes mat{0%{opacity:0;transform:scale(.5) translateY(30px);filter:blur(8px) brightness(1.8)}60%{opacity:1;filter:blur(0) brightness(1.15)}100%{opacity:1;transform:none;filter:none}}
 .modal.on .letter.gone{opacity:0;filter:blur(4px)}
+.modal.measure{opacity:0!important;transition:none!important}
+.modal.measure .letter{transition:none;animation:none}
+#vCard{max-height:calc(100svh - 48px);overflow:auto}
 #words{position:fixed;inset:0;z-index:45;pointer-events:none}
 #words span{display:inline-block;will-change:transform,opacity;text-shadow:0 0 8px rgba(255,226,122,.85)}
 .letter::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:var(--c,#c8323c)}
 .x{position:absolute;top:12px;right:8px;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:#8a7553}
 .from{margin:4px 40px 12px 0;font-size:24px;color:#8a7553}
 .from b{display:block;font-weight:400;font-size:34px;line-height:1;color:var(--c,#c8323c)}
+#vImg{display:block;width:100%;max-height:34vh;object-fit:contain;margin:0 0 14px;background:#2b1a0c;box-shadow:0 0 0 3px var(--edge)}
+#vImg[hidden],#vImgLd[hidden]{display:none}
+#vImgLd{margin:0 0 14px;padding:24px 0;text-align:center;background:var(--paper2);color:#6b5636;font-size:20px}
 #vMsg{margin:0;font-size:25px;line-height:1.15;white-space:pre-line;overflow-wrap:anywhere;max-height:52vh;overflow:auto;-webkit-user-select:text;user-select:text}
 .nav{align-items:center;margin-top:18px;padding-top:12px;border-top:3px dashed var(--paper2)}
 .nav span{flex:1;text-align:center;color:#8a7553;font-size:20px}
@@ -143,6 +162,8 @@ body[data-st=tree] .tree-ui{display:block}
   <div class="panel px letter" id="vCard">
     <button class="x" id="vX" type="button" aria-label="Đóng">✕</button>
     <p class="from">Lời chúc từ<b id="vFrom"></b></p>
+    <img id="vImg" alt="Ảnh đính kèm" hidden>
+    <p id="vImgLd" hidden>Đang tải ảnh...</p>
     <p id="vMsg"></p>
     <div class="row nav">
       <button class="btn ghost sm" id="vPrev" type="button" aria-label="Thiệp trước">◀</button>
@@ -219,9 +240,14 @@ function drawEnv(c, x, y, p, col, k, lo, lines, seal) {
   if (seal > 0) { const ga = c.globalAlpha; c.globalAlpha = ga * seal; R(7, 6, 2, 2, "#f2c14e"); R(7, 6, 1, 1, "#fff1b0"); c.globalAlpha = ga; }
 }
 const envCache = {};
-function envURL(col) {
-  if (!envCache[col]) { const c = mk(16, 12); drawEnv(c.getContext("2d"), 0, 0, 1, col, 1, 1, 0, 1); envCache[col] = c.toDataURL(); }
-  return envCache[col];
+function envURL(col, ph) {
+  const key = col + (ph ? "p" : "");
+  if (!envCache[key]) {
+    const c = mk(16, 12), x = c.getContext("2d"); drawEnv(x, 0, 0, 1, col, 1, 1, 0, 1);
+    if (ph) { x.fillStyle = "#3a2210"; x.fillRect(10, 7, 5, 4); x.fillStyle = "#9fd3ff"; x.fillRect(11, 8, 3, 2); x.fillStyle = "#3a9a3a"; x.fillRect(11, 9, 3, 1); x.fillStyle = "#fff3b0"; x.fillRect(13, 8, 1, 1); }
+    envCache[key] = c.toDataURL();
+  }
+  return envCache[key];
 }
 
 /* ---------------- PIXEL SCENE ---------------- */
@@ -421,7 +447,7 @@ function buildTime() {
   const xl = $("xmasLine"); if (xl) xl.textContent = xmasLine();
 }
 
-let treeShowAt = 0, last = performance.now(), shoot = null;
+let treeShowAt = 0, treeHideAt = 0, last = performance.now(), shoot = null;
 function glow(x, y, col, a, r) { S.globalAlpha = a; S.fillStyle = col; S.fillRect(x - r, y - 1, 2 * r + 1, 3); S.fillRect(x - 1, y - r, 3, 2 * r + 1); if (r > 2) { S.globalAlpha = a * .5; S.fillRect(x - r + 1, y - r + 1, 2 * r - 1, 2 * r - 1); } }
 function loop(now) {
   const dt = Math.min(50, now - last); last = now;
@@ -444,7 +470,8 @@ function loop(now) {
   /* lamp light pools */
   for (const l of G.lamps) if (D > .05) { S.globalAlpha = D * .22; S.fillStyle = "#ffd58a"; S.fillRect(l.x - 9, l.yb - 1, 19, 3); S.fillRect(l.x - 6, l.yb - 2, 13, 5); }
   /* tree + its lights */
-  const ta = treeShowAt ? clamp((now - treeShowAt) / 220) : 0;
+  let ta = treeShowAt ? clamp((now - treeShowAt) / 220) : 0;
+  if (treeHideAt) ta *= 1 - clamp((now - treeHideAt) / 450);
   if (ta > 0) {
     S.globalAlpha = ta; S.drawImage(G.treeT, 0, 0);
     for (const o of G.orns) { glow(o.x, o.y, o.c, (.16 + .26 * D) * (.7 + .3 * Math.sin(now * .004 + o.ph)) * ta, 2); if (D > .3) { S.globalAlpha = ta; S.fillStyle = shade(o.c, .35); S.fillRect(o.x - 1, o.y - 1, 2, 2); } }
@@ -650,7 +677,7 @@ function renderCards() {
     if (pendingKey && keyOf(w) === pendingKey) return "";
     const p = L.pts[i], isNew = cardsReady && !seen.has(w.id);
     const left = (p.x - L.cw / 2) * G.s, top = G.offY + (p.y - L.ch / 2) * G.s;
-    return `<button class="card${isNew ? " pop" : ""}" type="button" data-i="${i}" aria-label="Thiệp của ${esc(w.name)}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${(L.cw * G.s).toFixed(1)}px;height:${(L.ch * G.s).toFixed(1)}px;background-image:url(${envURL(w.c)});${isNew ? "" : `animation-delay:-${(i * .37 % 3).toFixed(2)}s`}"></button>`;
+    return `<button class="card${isNew ? " pop" : ""}" type="button" data-i="${i}" aria-label="Thiệp của ${esc(w.name)}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${(L.cw * G.s).toFixed(1)}px;height:${(L.ch * G.s).toFixed(1)}px;background-image:url(${envURL(w.c, !!w.p)});${isNew ? "" : `animation-delay:-${(i * .37 % 3).toFixed(2)}s`}"></button>`;
   }).join("");
   if (cardsReady) LIST.forEach((w, i) => { if (!seen.has(w.id) && !(pendingKey && keyOf(w) === pendingKey)) burst(FRONT, L.pts[i].x, L.pts[i].y, "small", w.c, 18); });
   LIST.forEach(w => { if (!(pendingKey && keyOf(w) === pendingKey)) seen.add(w.id); });
@@ -661,7 +688,7 @@ function cardsOn() { cardsReady = true; cardsEl.classList.add("ready"); }
 /* ---------------- STORE: Firebase or demo ---------------- */
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
-  return { id: w.id, name, msg, c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
+  return { id: w.id, name, msg, p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
 async function makeStore() {
@@ -674,18 +701,32 @@ async function makeStore() {
       return {
         demo: false,
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
-        add: w => F.addDoc(col, { name: w.name, msg: w.msg, c: w.c, ts: F.serverTimestamp() })
+        async add(w) {
+          const doc = { name: w.name, msg: w.msg, c: w.c, ts: F.serverTimestamp() };
+          if (w.photo) {
+            try { const ref = await F.addDoc(F.collection(db, "photos"), { d: w.photo, ts: F.serverTimestamp() }); doc.p = ref.id; }
+            catch (e) { toast("Ảnh chưa lưu được, lời chúc vẫn được treo lên cây"); }
+          }
+          try { return await F.addDoc(col, doc); }
+          catch (e) { if (!doc.p) throw e; delete doc.p; return F.addDoc(col, doc); }
+        },
+        async getPhoto(id) { const snap = await F.getDoc(F.doc(db, "photos", id)); return snap.exists() ? snap.data().d : null; }
       };
     } catch (e) { console.error(e); FB_ERR = String(e && (e.code || e.message) || e); toast("Không kết nối được Firebase, đang dùng chế độ thử"); }
   }
   const K = "christmast2026-demo"; let list = null;
   try { list = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   if (!Array.isArray(list)) list = SAMPLE.map((w, i) => ({ id: "s" + i, ...w }));
-  const subs = [], emit = () => subs.forEach(f => f(list.slice()));
+  const subs = [], PH = {}, emit = () => subs.forEach(f => f(list.slice()));
   return {
     demo: true,
     subscribe(cb) { subs.push(cb); cb(list.slice()); },
-    async add(w) { list.push({ id: "l" + Date.now(), ...w }); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0); }
+    async add(w) {
+      const it = { id: "l" + Date.now(), name: w.name, msg: w.msg, c: w.c };
+      if (w.photo) { it.p = "p" + Date.now(); PH[it.p] = w.photo; try { localStorage.setItem(K + "-" + it.p, w.photo); } catch (e) {} }
+      list.push(it); try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} setTimeout(emit, 0);
+    },
+    async getPhoto(id) { if (PH[id]) return PH[id]; try { return localStorage.getItem(K + "-" + id); } catch (e) { return null; } }
   };
 }
 
@@ -740,6 +781,12 @@ function makeWords() {
       out.push({ el: sp, cx: b.left + b.width / 2, cy: b.top + b.height / 2 });
     });
   };
+  if (PHOTO && !$("picPrev").hidden) {
+    const im = $("picImg"), r = im.getBoundingClientRect(), cl = im.cloneNode();
+    cl.removeAttribute("id");
+    Object.assign(cl.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", objectFit: "cover", boxShadow: "0 0 0 3px #4a2c14, 0 0 14px rgba(255,226,122,.9)" });
+    lay.appendChild(cl); out.push({ el: cl, cx: r.left + r.width / 2, cy: r.top + r.height / 2, img: true, end: .3 });
+  }
   addFrom($("wHead"), $("wHead").textContent, false);
   addFrom($("msg"), $("msg").value, true);
   return out;
@@ -761,53 +808,63 @@ async function settle() {
 function runFX(o) {
   return new Promise(done => {
     animating = true;
-    const vw = innerWidth, vh = innerHeight, send = !!o.panel, buildTree = !treeShowAt;
+    const vw = innerWidth, vh = innerHeight, send = !!o.panel;
     const finish = () => { X.clearRect(0, 0, vw, vh); $("words").innerHTML = ""; animating = false; done(); };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (buildTree) treeShowAt = performance.now() - 1000;
+      treeHideAt = 0; if (!treeShowAt) treeShowAt = performance.now() - 1000;
       pendingKey = null; cardsOn(); renderCards(); return finish();
     }
-    const TP = [];
-    if (buildTree) {
-      const d = G.treeT.getContext("2d").getImageData(0, 0, G.W, G.H).data, R = o.panel && o.panel.rect;
-      for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
-        const i = (y * G.W + x) * 4; if (d[i + 3] < 20) continue;
-        const rel = clamp((y - G.top) / G.treeH);
-        TP.push({
-          ox: R ? R.left + Math.random() * R.width : Math.random() * vw, oy: R ? R.top + Math.random() * R.height : Math.random() * vh,
-          tx: x * G.s, ty: G.offY + y * G.s, c: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`,
-          st: (send ? 450 : 100) + (1 - rel) * (send ? 1100 : 900) + Math.random() * 320, sw: (Math.random() * 2 - 1) * 90
-        });
-      }
-    }
-    const T_TREE = send ? 2850 : 2350, END = send ? 4400 : 2700;
-    let E = null, PP = [], flight = null, landed = false, treeDone = !buildTree;
+    const t0 = performance.now();
+    let E = null, PP = [], EP = [], envDusted = false;
+    const T_DUST = 2850;
     if (send) {
+      /* the tree is always rebuilt from the card's dust: the old one fades away first */
+      if (treeShowAt) treeHideAt = t0;
+      cardsEl.classList.remove("ready"); cardsReady = false;
       PP = o.panel.particles;
       E = { w: Math.min(220, vw * .55) }; E.p = E.w / 16; E.x = vw / 2 - E.w / 2; E.y = vh * .42 - E.p * 6;
       const N = o.words.length, gap = Math.min(70, 1100 / Math.max(1, N));
       o.words.forEach((wd, k) => {
         const line = Math.min(3, Math.floor(k * 4 / Math.max(1, N)));
-        wd.d = 300 + k * gap; wd.tx = E.x + (4.5 + 7 * ((k * .618) % 1)) * E.p; wd.ty = E.y + (-4 + 2 * line + .5) * E.p; wd.rot = (Math.random() - .5) * 40;
+        wd.d = 300 + k * gap;
+        wd.tx = wd.img ? E.x + 8 * E.p : E.x + (4.5 + 7 * ((k * .618) % 1)) * E.p;
+        wd.ty = wd.img ? E.y - 1 * E.p : E.y + (-4 + 2 * line + .5) * E.p;
+        wd.rot = (Math.random() - .5) * 40;
       });
-    } else if (!buildTree) { cardsOn(); }
-    const t0 = performance.now();
+    }
+    /* tree pixels: from the card's dust when sending, from dust all over the screen when just looking */
+    const TP = [], d = G.treeT.getContext("2d").getImageData(0, 0, G.W, G.H).data;
+    for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
+      const i = (y * G.W + x) * 4; if (d[i + 3] < 20) continue;
+      const rel = clamp((y - G.top) / G.treeH);
+      TP.push({
+        ox: send ? E.x + Math.random() * E.w : Math.random() * vw, oy: send ? E.y + Math.random() * 12 * E.p : Math.random() * vh,
+        tx: x * G.s, ty: G.offY + y * G.s, c: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`,
+        st: send ? T_DUST + 100 + (1 - rel) * 900 + Math.random() * 300 : 100 + (1 - rel) * 900 + Math.random() * 320,
+        sw: (Math.random() * 2 - 1) * (send ? 140 : 90)
+      });
+    }
+    const T_TREE = send ? T_DUST + 100 + 900 + 300 + 1000 : 2350, END = T_TREE + (send ? 900 : 350);
+    let treeDone = false;
     const step = now => {
       const t = now - t0;
       X.clearRect(0, 0, vw, vh);
-      if (buildTree && t < T_TREE + 260) {
+      if (t < T_TREE + 260) {
         const sz = Math.ceil(G.s), fade = clamp((t - T_TREE) / 260);
         for (const p of TP) {
           if (t < p.st) continue;
           const u = eOut(clamp((t - p.st) / 1000)), arc = Math.sin(u * Math.PI);
-          X.globalAlpha = Math.min(1, u * 5) * (1 - fade); X.fillStyle = p.c;
+          X.globalAlpha = Math.min(1, u * 6) * (1 - fade); X.fillStyle = p.c;
           X.fillRect(Math.round(p.ox + (p.tx - p.ox) * u + arc * p.sw), Math.round(p.oy + (p.ty - p.oy) * u - arc * Math.abs(p.sw) * .6), sz, sz);
         }
         X.globalAlpha = 1;
       }
-      if (!treeDone && t >= T_TREE) { treeDone = true; treeShowAt = performance.now(); setTimeout(() => { cardsOn(); }, 200); }
+      if (!treeDone && t >= T_TREE) {
+        treeDone = true; treeHideAt = 0; treeShowAt = performance.now();
+        setTimeout(() => { cardsOn(); if (send) { pendingKey = null; renderCards(); flash = .7; } }, 220);
+      }
       if (send) {
-        /* the empty panel crumbles into dust */
+        /* 1. the writing panel fades into soft dust */
         for (const p of PP) {
           const a = clamp((t - p.d) / 1100);
           if (a >= 1) continue;
@@ -816,7 +873,7 @@ function runFX(o) {
           X.fillRect(Math.round(p.ox + p.vx * ea + wob), Math.round(p.oy + p.vy * ea + wob * .5), Math.ceil(sz), Math.ceil(sz));
         }
         X.globalAlpha = 1;
-        /* every word flies into the letter */
+        /* 2. every word (and the photo) flies into the letter */
         let arrived = 0;
         if (t < 2400) {
           for (const wd of o.words) {
@@ -824,41 +881,44 @@ function runFX(o) {
             if (u >= 1) { arrived++; if (wd.el.style.opacity !== "0") wd.el.style.opacity = "0"; continue; }
             const e = eIO(u), lift = Math.min(1, t / 250) * 6;
             const dx = (wd.tx - wd.cx) * e, dy = (wd.ty - wd.cy) * e - Math.sin(u * Math.PI) * 70 - lift * (1 - e);
-            wd.el.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${(wd.rot * Math.sin(u * Math.PI)).toFixed(1)}deg) scale(${(1 + .08 * Math.sin(Math.min(1, t / 250) * Math.PI / 2) - .85 * e).toFixed(3)})`;
+            const sc = wd.img ? 1 - (1 - wd.end) * e : 1 + .08 * Math.sin(Math.min(1, t / 250) * Math.PI / 2) - .85 * e;
+            wd.el.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${(wd.rot * Math.sin(u * Math.PI)).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
             wd.el.style.opacity = u < .85 ? "1" : ((1 - u) / .15).toFixed(2);
             if (u > .9) { X.fillStyle = "#ffe27a"; X.globalAlpha = (1 - u) * 10; X.fillRect(Math.round(wd.tx) - 2, Math.round(wd.ty) - 2, 4, 4); X.globalAlpha = 1; }
           }
         } else if (o.words.length) { $("words").innerHTML = ""; o.words.length = 0; }
         const linesA = o.words.length ? arrived / o.words.length : 1;
-        if (t < 3000) {
-          const ea = clamp((t - 800) / 300);
+        /* 3. the letter goes in, the flap closes, the seal goes on: the card is closed */
+        if (t < T_DUST + 200) {
+          const ea = clamp((t - 700) / 300);
           if (ea > 0) {
-            const sc = .6 + .4 * eOut(ea), cx = E.x + E.w / 2, cy = E.y + E.p * 6;
-            const lo = t < 2200 ? -6 : -6 + 7 * eIO(clamp((t - 2200) / 260));
-            const k = t < 2420 ? -1 : -1 + 2 * eIO(clamp((t - 2420) / 320));
-            X.save(); X.globalAlpha = ea; X.translate(cx, cy); X.scale(sc, sc); X.translate(-cx, -cy);
-            drawEnv(X, E.x, E.y, E.p, o.color, k, lo, linesA, clamp((t - 2740) / 120));
+            const sc = .6 + .4 * eOut(ea) + .06 * Math.sin(clamp((t - 2700) / 150) * Math.PI / 2), cx = E.x + E.w / 2, cy = E.y + E.p * 6;
+            const lo = t < 2100 ? -6 : -6 + 7 * eIO(clamp((t - 2100) / 250));
+            const k = t < 2350 ? -1 : -1 + 2 * eIO(clamp((t - 2350) / 300));
+            const shake = t > 2700 ? Math.sin(t * .09) * 3 * clamp((t - 2700) / 150) : 0;
+            X.save(); X.globalAlpha = ea * (1 - clamp((t - T_DUST) / 200)); X.translate(cx + shake, cy); X.scale(sc, sc); X.translate(-cx, -cy);
+            drawEnv(X, E.x, E.y, E.p, o.color, k, lo, linesA, clamp((t - 2670) / 120));
             X.restore();
-          }
-        } else if (t < 3900) {
-          if (!flight) {
-            let i = LIST.findIndex(w => keyOf(w) === pendingKey); if (i < 0) i = LIST.length;
-            const L = layout(Math.max(LIST.length, i + 1)), pt = L.pts[i];
-            flight = { x0: E.x + E.w / 2, y0: E.y + E.p * 6, x2: pt.x * G.s, y2: G.offY + pt.y * G.s, w2: L.cw * G.s };
-            flight.x1 = (flight.x0 + flight.x2) / 2 + 80; flight.y1 = Math.min(flight.y0, flight.y2) - 150;
-          }
-          const F = flight, u = eIO(clamp((t - 3000) / 900)), q = 1 - u;
-          const x = q * q * F.x0 + 2 * q * u * F.x1 + u * u * F.x2, y = q * q * F.y0 + 2 * q * u * F.y1 + u * u * F.y2;
-          const w = E.w + (F.w2 - E.w) * u, p = w / 16;
-          X.save(); X.translate(x, y); X.rotate(Math.sin(u * Math.PI * 2) * .35 * (1 - u)); drawEnv(X, -w / 2, -p * 6, p, o.color, 1, 1, 0, 1); X.restore();
-        } else {
-          if (!landed) { landed = true; pendingKey = null; renderCards(); if (flight) { burst(FRONT, flight.x2 / G.s, (flight.y2 - G.offY) / G.s, "small", "#ffe27a", 28); flash = .6; } }
-          if (flight) {
-            const e = clamp((t - 3900) / 450); X.globalAlpha = 1 - e; X.fillStyle = "#ffe27a";
-            for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 6 + 40 * eOut(e); X.fillRect(Math.round(flight.x2 + Math.cos(a) * r - 2), Math.round(flight.y2 + Math.sin(a) * r - 2), 4, 4); }
-            X.globalAlpha = 1;
+            if (t > 2700) { X.globalAlpha = .35 * clamp((t - 2700) / 150) * (1 - clamp((t - T_DUST) / 200)); X.fillStyle = "#fff3c0"; X.fillRect(E.x - E.p, E.y - E.p, E.w + 2 * E.p, 14 * E.p); X.globalAlpha = 1; }
           }
         }
+        /* 4. the closed card bursts into dust, and that dust builds the tree */
+        if (t >= T_DUST && !envDusted) {
+          envDusted = true; flash = 1;
+          const c = mk(16, 12), cc = c.getContext("2d"); drawEnv(cc, 0, 0, 1, o.color, 1, 1, 0, 1);
+          const dd = cc.getImageData(0, 0, 16, 12).data;
+          for (let j = 0; j < 12; j++) for (let ii = 0; ii < 16; ii++) {
+            const q = (j * 16 + ii) * 4; if (dd[q + 3] < 20) continue;
+            for (let n = 0; n < 2; n++) EP.push({ x: E.x + (ii + Math.random()) * E.p, y: E.y + (j + Math.random()) * E.p, vx: (ii - 8) * .04 + (Math.random() - .5) * .3, vy: (j - 6) * .03 - Math.random() * .2, c: `rgb(${dd[q]},${dd[q + 1]},${dd[q + 2]})`, s: Math.max(2, Math.ceil(E.p / 2)) });
+          }
+        }
+        for (const q of EP) {
+          const u = clamp((t - T_DUST) / 800); if (u >= 1) break;
+          const ms = u * 800;
+          X.globalAlpha = 1 - u; X.fillStyle = q.c;
+          X.fillRect(Math.round(q.x + q.vx * ms), Math.round(q.y + q.vy * ms + .0002 * ms * ms), q.s, q.s);
+        }
+        X.globalAlpha = 1;
       }
       if (t < END) requestAnimationFrame(step); else finish();
     };
@@ -892,7 +952,33 @@ $("addBtn").addEventListener("click", () => {
   $("wHead").textContent = `Gửi lời chúc, ${NAME}!`; state("write"); setTimeout(() => $("msg").focus(), 60);
 });
 
-let store;
+let store, PHOTO = "";
+async function compressImg(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    let max = 1000, q = .75, out = "";
+    for (let k = 0; k < 6; k++) {
+      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = mk(Math.max(1, Math.round(img.naturalWidth * sc)), Math.max(1, Math.round(img.naturalHeight * sc)));
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL("image/jpeg", q);
+      if (out.length <= 450000) break;
+      max *= .8; q = Math.max(.45, q - .08);
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+function clearPhoto() { PHOTO = ""; $("picPrev").hidden = true; $("picImg").removeAttribute("src"); $("picBtn").textContent = "+ Đính kèm ảnh"; }
+$("pic").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  $("picBtn").textContent = "Đang xử lý...";
+  try { PHOTO = await compressImg(f); $("picImg").src = PHOTO; $("picPrev").hidden = false; }
+  catch (err) { toast("Không đọc được ảnh này, thử ảnh khác nhé"); }
+  $("picBtn").textContent = PHOTO ? "Đổi ảnh" : "+ Đính kèm ảnh";
+});
+$("picX").addEventListener("click", clearPhoto);
 $("fMsg").addEventListener("submit", async e => {
   e.preventDefault();
   if (animating) return;
@@ -904,71 +990,77 @@ $("fMsg").addEventListener("submit", async e => {
   await document.fonts.load('22px "VT323"').catch(() => {});
   const panel = panelParticles($("fMsg")), words = makeWords();
   animating = false;
-  const w = { name: NAME, msg: m, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
+  const w = { name: NAME, msg: m, photo: PHOTO, c: COLORS[hash(NAME + m + Date.now()) % COLORS.length] };
   pendingKey = keyOf(w);
   state("anim");
   store.add(w).catch(err => { pendingKey = null; renderCards(); toast("Chưa gửi được lời chúc: " + (err.code || err.message)); });
   await runFX({ panel, words, color: w.c });
-  $("msg").value = ""; $("cnt").textContent = "0";
+  $("msg").value = ""; $("cnt").textContent = "0"; clearPhoto();
   state("tree");
   toast("Lời chúc của bạn đã được treo lên cây ✦");
 });
 
 /* view a card */
 let cur = 0;
+const PC = new Map();
+const loadPhoto = id => { if (!PC.has(id)) PC.set(id, store.getPhoto(id).catch(() => null)); return PC.get(id); };
 function showCard(i) {
   if (!LIST.length) return;
   cur = (i + LIST.length) % LIST.length;
-  const w = LIST[cur];
+  const w = LIST[cur], im = $("vImg"), ld = $("vImgLd");
   $("vCard").style.setProperty("--c", w.c);
   $("vFrom").textContent = w.name; $("vMsg").textContent = w.msg; $("vPos").textContent = `${cur + 1} / ${LIST.length}`;
+  im.hidden = true; im.removeAttribute("src"); ld.textContent = "Đang tải ảnh..."; ld.hidden = !w.p;
+  if (w.p) loadPhoto(w.p).then(d => { if (LIST[cur] !== w) return; if (d) { im.src = d; im.hidden = false; ld.hidden = true; } else ld.textContent = "Không tải được ảnh"; });
 }
 const openM = id => $(id).classList.add("on"), closeM = id => $(id).classList.remove("on");
 function mat(el) { el.classList.remove("mat"); void el.offsetWidth; el.classList.add("mat"); }
-/* tap a card: it flies to the middle, opens, the letter slides out, the envelope crumbles to dust and the letter appears */
+let openBtn = null;
+/* tap a card: it crumbles to dust on the tree, and the dust flies to the front and becomes the letter */
 function openCardFX(i, btn) {
   if (animating) return;
   showCard(i);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { openM("mView"); return; }
-  animating = true;
-  const r = btn.getBoundingClientRect(), col = LIST[i].c, vw = innerWidth, vh = innerHeight;
-  const w0 = r.width, w1 = Math.min(200, vw * .5), cx0 = r.left + r.width / 2, cy0 = r.top + r.height / 2, cx1 = vw / 2, cy1 = vh * .46;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { mat($("vCard")); openM("mView"); return; }
+  animating = true; openBtn = btn;
+  const r = btn.getBoundingClientRect(), col = LIST[i].c, vw = innerWidth, vh = innerHeight, mv = $("mView");
+  mv.classList.add("measure", "on");
+  const L = $("vCard").getBoundingClientRect();
+  const c = mk(16, 12), cc = c.getContext("2d"); drawEnv(cc, 0, 0, 1, col, 1, 1, 0, 1);
+  const dd = cc.getImageData(0, 0, 16, 12).data, p = r.width / 16, parts = [];
+  const paper = ["#f3e6c4", "#fff8e2", "#dcc694", "#f3e6c4", col, "#ffe27a"];
+  for (let j = 0; j < 12; j++) for (let ii = 0; ii < 16; ii++) {
+    const q = (j * 16 + ii) * 4; if (dd[q + 3] < 20) continue;
+    for (let n = 0; n < 4; n++) parts.push({
+      ox: r.left + (ii + Math.random()) * p, oy: r.top + (j + Math.random()) * p, c: `rgb(${dd[q]},${dd[q + 1]},${dd[q + 2]})`, c2: pick(paper),
+      tx: L.left + Math.random() * L.width, ty: L.top + Math.random() * L.height, jx: (Math.random() - .5) * 18, jy: -Math.random() * 14,
+      d: (ii / 16) * 160 + Math.random() * 120, sw: (Math.random() - .5) * 220, s0: Math.max(1.5, p), s1: 3 + Math.random() * 5
+    });
+  }
   btn.style.visibility = "hidden";
-  let dust = null; const t0 = performance.now();
+  const t0 = performance.now();
+  let shown = false;
   const step = now => {
     const t = now - t0;
     X.clearRect(0, 0, vw, vh);
-    if (t < 900) {
-      const u = eIO(clamp(t / 400)), w = w0 + (w1 - w0) * u, p = w / 16;
-      const x = cx0 + (cx1 - cx0) * u - w / 2, y = cy0 + (cy1 - cy0) * u - Math.sin(u * Math.PI) * 50 - p * 6;
-      const k = t < 400 ? 1 : 1 - 2 * eIO(clamp((t - 400) / 220)), lo = t < 600 ? 1 : 1 - 8 * eIO(clamp((t - 600) / 280));
-      X.save(); X.translate(x + w / 2, y + p * 6); X.rotate(Math.sin(u * Math.PI) * .25); X.translate(-(x + w / 2), -(y + p * 6));
-      drawEnv(X, x, y, p, col, k, lo, 1, 1 - clamp((t - 360) / 60));
-      X.restore();
-      if (t > 860 && !dust) {
-        const c = mk(16, 19), cc = c.getContext("2d"); drawEnv(cc, 0, 7, 1, col, -1, 11, 0, 0);
-        const d = cc.getImageData(0, 0, 16, 19).data; dust = [];
-        for (let j = 0; j < 19; j++) for (let ii = 0; ii < 16; ii++) {
-          const q = (j * 16 + ii) * 4; if (d[q + 3] < 20) continue;
-          for (let n = 0; n < 2; n++) dust.push({ x: x + (ii + Math.random()) * p, y: y + (j - 7 + Math.random()) * p, vx: (ii - 8) * .018 + (Math.random() - .5) * .2, vy: -Math.random() * .22 + .02, c: `rgb(${d[q]},${d[q + 1]},${d[q + 2]})`, s: Math.max(2, Math.ceil(p / 2)), d: Math.random() * 120 });
-        }
-        mat($("vCard")); openM("mView");
-      }
+    for (const q of parts) {
+      const a = clamp((t - q.d * .5) / 300), b = clamp((t - 300 - q.d) / 800);
+      const x1 = q.ox + q.jx * eOut(a), y1 = q.oy + q.jy * eOut(a), e = eIO(b);
+      const x = x1 + (q.tx - x1) * e + Math.sin(e * Math.PI) * q.sw, y = y1 + (q.ty - y1) * e - Math.sin(e * Math.PI) * Math.abs(q.sw) * .4;
+      const s = q.s0 + (q.s1 - q.s0) * e;
+      X.globalAlpha = t < 1150 ? 1 : 1 - clamp((t - 1150) / 300); X.fillStyle = e > .5 ? q.c2 : q.c;
+      X.fillRect(Math.round(x), Math.round(y), Math.ceil(s), Math.ceil(s));
     }
-    if (dust) {
-      const tt = t - 860;
-      for (const q of dust) {
-        const u = clamp((tt - q.d) / 650); if (u >= 1) continue;
-        const ms = u * 650;
-        X.globalAlpha = 1 - u; X.fillStyle = q.c;
-        X.fillRect(Math.round(q.x + q.vx * ms), Math.round(q.y + q.vy * ms + .00025 * ms * ms), q.s, q.s);
-      }
-      X.globalAlpha = 1;
-    }
-    if (t < 1700) requestAnimationFrame(step);
-    else { X.clearRect(0, 0, vw, vh); btn.style.visibility = ""; animating = false; }
+    X.globalAlpha = 1;
+    if (!shown && t > 1080) { shown = true; mv.classList.remove("measure"); mat($("vCard")); }
+    if (t < 1500) requestAnimationFrame(step);
+    else { X.clearRect(0, 0, vw, vh); animating = false; }
   };
   requestAnimationFrame(step);
+}
+function closeView() {
+  closeM("mView");
+  if (openBtn && openBtn.isConnected) { const b = openBtn; b.style.visibility = ""; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+  openBtn = null;
 }
 /* next / previous: the letter turns to dust and the next one appears */
 async function swapCard(dir) {
@@ -991,15 +1083,15 @@ async function swapCard(dir) {
   animating = false;
 }
 cardsEl.addEventListener("click", e => { const b = e.target.closest(".card"); if (!b || document.body.dataset.st !== "tree" || $("mView").classList.contains("on")) return; openCardFX(+b.dataset.i, b); });
-$("vX").addEventListener("click", () => closeM("mView"));
+$("vX").addEventListener("click", closeView);
 $("vPrev").addEventListener("click", () => swapCard(-1));
 $("vNext").addEventListener("click", () => swapCard(1));
-for (const id of ["mView", "mQR"]) $(id).addEventListener("click", e => { if (e.target.id === id) closeM(id); });
+for (const id of ["mView", "mQR"]) $(id).addEventListener("click", e => { if (e.target.id === id) id === "mView" ? closeView() : closeM(id); });
 let sx = null;
 $("vCard").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
 $("vCard").addEventListener("touchend", e => { if (sx == null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) swapCard(d < 0 ? 1 : -1); sx = null; });
 addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeM("mView"); closeM("mQR"); }
+  if (e.key === "Escape") { if ($("mView").classList.contains("on")) closeView(); closeM("mQR"); }
   if ($("mView").classList.contains("on")) { if (e.key === "ArrowLeft") swapCard(-1); if (e.key === "ArrowRight") swapCard(1); }
 });
 
