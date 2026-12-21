@@ -506,6 +506,7 @@ const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
   return { id: w.id, name, msg, c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
+let FB_ERR = "";
 async function makeStore() {
   if (FIREBASE_CONFIG.projectId) {
     try {
@@ -518,7 +519,7 @@ async function makeStore() {
         subscribe(cb) { F.onSnapshot(F.query(col, F.orderBy("ts", "asc"), F.limit(600)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), e => toast("Lỗi tải lời chúc: " + e.code)); },
         add: w => F.addDoc(col, { name: w.name, msg: w.msg, c: w.c, ts: F.serverTimestamp() })
       };
-    } catch (e) { console.error(e); toast("Không kết nối được Firebase, đang dùng chế độ thử"); }
+    } catch (e) { console.error(e); FB_ERR = String(e && (e.code || e.message) || e); toast("Không kết nối được Firebase, đang dùng chế độ thử"); }
   }
   const K = "christmast2026-demo"; let list = null;
   try { list = JSON.parse(localStorage.getItem(K)); } catch (e) {}
@@ -748,7 +749,7 @@ addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if 
 build(); sizeFx(); requestAnimationFrame(loop);
 state("name");
 store = await makeStore();
-if (store.demo) $("badge").hidden = false;
+if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
 store.subscribe(list => { LIST = list.map(norm); renderCards(); });
 </script>
 </body>
