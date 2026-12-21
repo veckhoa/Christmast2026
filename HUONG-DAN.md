@@ -233,7 +233,7 @@ Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm t
 
 ## Aura của thiệp
 
-Ở bảng viết lời chúc, người gửi chọn 1 trong 7 màu aura (hoặc không). Màu lưu ở trường `a` của thiệp. Thiệp trên cây phát sáng nhẹ, mở ra thì vầng sáng và hạt pixel bay quanh lá thư. Thêm hoặc đổi màu ở `const AURAS` trong `index.html`.
+Ở bảng viết lời chúc, người gửi chọn 1 trong 7 màu aura (hoặc không). Màu lưu ở trường `a` của thiệp. Thiệp trên cây phát sáng nhẹ, mở ra thì quả cầu sáng bay từ cây ra, bung sóng pixel, rồi vầng sáng và hạt pixel phập phồng quanh lá thư. Đóng thiệp thì lá thư tan thành bụi cùng màu và bay về đúng chỗ trên cây. Thêm hoặc đổi màu ở `const AURAS` trong `index.html`.
 
 ## Nhạc
 
