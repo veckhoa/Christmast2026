@@ -2360,7 +2360,7 @@ store.subscribe((list, fresh) => {
   }).catch(() => {}); }
 startModeration();
 updateSentUI();
-import("./nha-noel.js?v=2").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
+import("./nha-noel.js?v=3").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
   setName: n => { NAME = n; $("name").value = n; try { localStorage.setItem("noel-name", n); } catch (e) {} },
   busy: () => animating || document.body.dataset.st !== "tree" || !!document.querySelector(".modal.on") || document.body.classList.contains("recapping") || !$("rImgBox").hidden })).catch(e => console.error("nha-noel", e));
 if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); }

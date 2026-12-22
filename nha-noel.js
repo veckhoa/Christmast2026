@@ -339,7 +339,7 @@ body.home #notice{display:none}
   $("gGo").addEventListener("click", start); $("gX").addEventListener("click", closeGame); $("gOut").addEventListener("click", closeGame);
   function frame(now) {
     if (!playing) return; raf = requestAnimationFrame(frame);
-    const dt = Math.min(.034, (now - gl) / 1000); gl = now;
+    const dt = Math.max(0, Math.min(.034, (now - gl) / 1000)); gl = now;
     if (run) st.step(dt);
     if (!st) return;
     X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, gc.width, gc.height); X.setTransform(kx, 0, 0, kx, 0, 0); X.imageSmoothingEnabled = false; X.globalAlpha = 1;
