@@ -259,7 +259,8 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 #rForm textarea{height:4.6em}
 #rForm .btn{margin-top:14px}
 #tintBtn[hidden],#tintBox[hidden]{display:none}
-.panel #tintBtn{margin-top:16px}
+.ex{gap:14px;margin-top:16px}
+.panel .ex .btn{margin:0;flex:1 1 auto;width:auto;white-space:nowrap;padding-left:6px;padding-right:6px}
 #tintBox{margin-top:14px;padding:10px 8px 14px;background:#fffaf0;box-shadow:0 0 0 3px var(--paper2)}
 #tintBox .aulab{margin-top:0}
 #tintBox .auras{margin:2px 0 0}
@@ -292,7 +293,10 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
       <textarea class="field" id="rMsg" maxlength="200" placeholder="Viết câu trả lời..." aria-label="Câu trả lời"></textarea>
       <button class="btn" type="submit">Gửi trả lời</button>
     </form>
-    <button class="btn ghost sm" id="tintBtn" type="button" hidden>✦ Thêm aura</button>
+    <div class="row ex">
+      <button class="btn ghost sm" id="tintBtn" type="button" hidden>✦ Thêm aura</button>
+      <button class="btn ghost sm" id="picSave" type="button">Lưu ảnh</button>
+    </div>
     <div id="tintBox" hidden>
       <p class="aulab" id="tintLab">Aura của thiệp: <b id="tintName">Không</b></p>
       <div id="tints" class="auras" role="radiogroup" aria-labelledby="tintLab"></div>
@@ -366,8 +370,11 @@ body.recapping #fx{z-index:61}
 .rcin b{display:block;font-weight:400;font-size:26px}
 @keyframes rcred{from{transform:translateY(58vh)}to{transform:translateY(-100%)}}
 .rs .btn{pointer-events:auto;min-width:240px}
-#rImgBox{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(7,11,36,.94)}
-#rImgBox[hidden]{display:none}
+#rImgBox{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(7,11,36,.94)}
+#rImgBox[hidden],#cd[hidden]{display:none}
+#cd{position:fixed;inset:0;z-index:48;display:grid;place-items:center;pointer-events:none;color:#ffd84d;font-size:min(58vw,300px);line-height:1;text-shadow:.04em .04em 0 #c8323c,0 0 .25em rgba(255,216,77,.7)}
+#cd b{font-weight:400;animation:cdp .95s steps(9) both}
+@keyframes cdp{0%{opacity:0;transform:scale(2)}25%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:scale(.7)}}
 #rImgBox img{max-width:100%;max-height:62vh;box-shadow:0 0 0 4px #f3e6c4}
 #rImgBox p{margin:0;font-size:21px;color:#ffe9a6;text-align:center}
 #rImgBox .row{gap:12px;flex-wrap:wrap;justify-content:center}
@@ -379,12 +386,13 @@ body.recapping #fx{z-index:61}
   <button class="x" id="rX" type="button" aria-label="Đóng recap">✕</button>
   <div class="rtap rprev" id="rPrev"></div><div class="rtap rnext" id="rNext"></div>
   <div id="rslides"></div>
-  <div id="rImgBox" hidden>
+</div>
+  <div id="rImgBox" hidden role="dialog" aria-label="Ảnh để lưu">
     <img alt="Ảnh recap Christmast2026">
     <p>Nhấn giữ ảnh để lưu vào máy</p>
     <div class="row"><button class="btn" id="rShare" type="button" hidden>Chia sẻ</button><a class="btn ghost" id="rDl" href="#">Tải ảnh</a><button class="btn ghost" id="rImgX" type="button">Đóng</button></div>
   </div>
-</div>
+<div id="cd" aria-live="assertive" hidden></div>
 <div id="toast" role="status"></div>
 <canvas id="fx"></canvas>
 <div id="words"></div>
@@ -708,14 +716,37 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 /* ---------------- CHRISTMAS EFFECTS ----------------
-   Pháo hoa tự bắn từ 17h ngày 24/12 đến hết ngày 25/12 (giờ trên điện thoại người xem).
+   Chạm trời để bắn pháo hoa. Đúng 0h ngày 25/12 pháo hoa tự bắn trong 90 giây trên mọi máy đang mở web.
    Xem thử bất cứ lúc nào: thêm ?demo vào cuối địa chỉ web. */
-function isXmas() { if (DEMO) return true; const d = new Date(), day = d.getDate(); return d.getMonth() === 11 && ((day === 24 && d.getHours() >= 17) || day === 25); }
+function isXmas() { if (DEMO || (CD_TEST && Date.now() >= NOEL)) return true; const d = new Date(), day = d.getDate(); return d.getMonth() === 11 && ((day === 24 && d.getHours() >= 17) || day === 25); }
+/* Đếm ngược tới 0h ngày 25/12 giờ Việt Nam, cùng một lúc trên mọi máy. Xem thử: thêm ?demnguoc vào cuối địa chỉ web (đếm từ 15 giây). */
+const CD_TEST = new URLSearchParams(location.search).has("demnguoc") ? Date.now() + 15000 : 0;
+const NOEL = CD_TEST || Date.UTC(new Date().getUTCFullYear(), 11, 24, 17), SHOW_MS = 90000;
+let cdLast = null, showText = 0, nextAuto = 0, wake = null;
+function countTick() {
+  const left = NOEL - Date.now(), sec = Math.ceil(left / 1000);
+  if (sec === cdLast) return;
+  const prev = cdLast; cdLast = sec;
+  if (left > 0 && left <= 864e5) $("xmasLine").textContent = xmasLine();
+  if (left > 0 && left < 3e5 && !wake && !document.hidden && navigator.wakeLock) { wake = navigator.wakeLock.request("screen").then(l => { l.addEventListener("release", () => { wake = null; }); return l; }).catch(() => {}); } /* keep the screen on for the last 5 minutes */
+  const cd = $("cd"), big = sec > 0 && sec <= 10 && document.body.dataset.st !== "write"; cd.hidden = !big;
+  if (big) { cd.innerHTML = `<b>${sec}</b>`; chime([sec <= 3 ? 1047 : 784]); }
+  if (sec <= 0 && prev > 0) { $("xmasLine").textContent = xmasLine(); updateRecapUI(); chime([523, 659, 784, 1047, 1319, 1568]); }
+  if (left < -SHOW_MS && wake) { Promise.resolve(wake).then(l => l && l.release()).catch(() => {}); }
+}
+setInterval(countTick, 200);
+/* fireworks go off by themselves for a minute and a half after midnight */
+function autoShow(now) {
+  const t = Date.now() - NOEL; if (t < 0 || t > SHOW_MS) return;
+  if (now > showText) { showText = now + 13000; lastText = now; textShow(); }
+  if (now > nextAuto) { const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; nextAuto = now + (calm ? 2500 : t < 12000 ? rr(150, 350) : rr(350, 900)); launch(); if (!calm && Math.random() < .35) launch(); }
+}
 function xmasLine() {
+  const left = NOEL - Date.now();
+  if (left > 0 && left <= 864e5) { const q = Math.ceil(left / 1000), z = n => String(n).padStart(2, "0"); return `Giáng sinh sau ${z(q / 3600 | 0)}:${z((q / 60 | 0) % 60)}:${z(q % 60)}`; }
   const d = new Date(), m = d.getMonth(), day = d.getDate();
   if (isXmas()) return "Giáng sinh vui vẻ! ✦ chạm trời bắn pháo hoa";
   if (recapOpen()) return "Cảm ơn mọi người! Bấm Recap để xem lại ✦";
-  if (m === 11 && day === 24) return "Tối nay là đêm Giáng sinh, pháo hoa bắt đầu lúc 17h!";
   if (m === 11 && day < 24) return `Còn ${25 - day} ngày nữa là Giáng sinh`;
   return "Chạm trời để bắn pháo hoa";
 }
@@ -836,7 +867,7 @@ function xmasTick(now) {
 function skyFX(now, dt, D) {
   xmasTick(now);
   if (flash > .01) { S.globalAlpha = flash * .12 * (.3 + D); S.fillStyle = "#fff2d0"; S.fillRect(0, 0, G.W, G.hor); S.globalAlpha = 1; flash *= Math.pow(.996, dt); }
-  stepRockets(dt); stepParts(BACK, dt, now);
+  autoShow(now); stepRockets(dt); stepParts(BACK, dt, now);
 }
 scene.addEventListener("pointerdown", e => {
   if (document.body.dataset.st !== "tree") return;
@@ -954,6 +985,9 @@ const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 /* every card has a secret that only the phone that sent it knows. Firebase asks for it before the aura can change */
 const KEYS = jget("christmast2026-keys", {}), cardKey = w => w.id.slice(-20);
 const secretOf = k => { if (!KEYS[k]) { KEYS[k] = newId() + newId(); jset("christmast2026-keys", KEYS); } return KEYS[k]; };
+const OWNER_NAME = "veckhoa", sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/* cards the owner sent before secrets existed have ids this phone did not keep, so they are found by the owner's name */
+const ownerCard = w => OWNER && (sameName(w.name, OWNER_NAME) || (!!NAME && sameName(w.name, NAME)));
 const ownCard = w => isMine(w) || Object.hasOwn(KEYS, cardKey(w));
 const LIKED = new Set(jget("christmast2026-liked", []));
 let OWNER = false;
@@ -1670,7 +1704,7 @@ function showExtras() {
 }
 /* change the aura of this phone's own card: colours are tried on at once, and kept only after "Lưu aura" */
 let TINT = null;
-const canTint = w => !!w && !w.local && (ownCard(w) || (OWNER && !!NAME && w.name === NAME));
+const canTint = w => !!w && !w.local && (ownCard(w) || ownerCard(w));
 const auraHint = () => { const w = LIST.find(isMine); if (!w || w.local || w.a || jget("christmast2026-aurahint", 0)) return; jset("christmast2026-aurahint", 1); toast("Mới: mở thiệp của bạn để thêm aura màu ✦"); };
 const paintTintBtn = () => { const w = LIST[cur]; $("tintBtn").hidden = !!TINT || !canTint(w); $("tintBtn").textContent = w && w.a ? "✦ Đổi aura" : "✦ Thêm aura"; $("tintBox").hidden = !TINT; };
 function dress(w) { wearAura($("vCard"), w.a); $("mView").classList.toggle("tint", !!w.a); if (w.a) { $("mView").style.setProperty("--a", AURAS[w.a][1]); auraSparks(); } }
@@ -1693,11 +1727,16 @@ $("tintX").addEventListener("click", () => { if (!$("tintOk").disabled) endTint(
 $("tintOk").addEventListener("click", async () => {
   if (!TINT) return;
   const w = LIST[cur], { id, a, was } = TINT, b = $("tintOk"); if (a === was) { endTint(); return; }
-  const asOwner = !ownCard(w);
-  if (asOwner && !(await ownerReady())) { toast("Hãy đăng nhập Google của chủ cây để đổi"); return; }
   b.disabled = true; b.textContent = "Đang lưu...";
   try {
-    await store.setAura(w, a, asOwner);
+    const key = cardKey(w), had = Object.hasOwn(KEYS, key);
+    try { await store.setAura(w, a, false); }
+    catch (e) {
+      if (e.code !== "permission-denied" || !ownerCard(w)) throw e;
+      if (!had) { delete KEYS[key]; jset("christmast2026-keys", KEYS); }
+      if (!(await ownerReady())) throw { message: "hãy đăng nhập Google của chủ cây rồi bấm lại" };
+      await store.setAura(w, a, true);
+    }
     if (TINT && TINT.id === id) TINT.was = a;
     const x = LIST.find(y => y.id === id); if (x) x.a = a;
     toast(a ? `Thiệp của bạn đã có aura ${AURAS[a][0].toLowerCase()} ✦` : "Đã bỏ aura của thiệp"); if (a) chime([659, 784, 1047]);
@@ -2035,15 +2074,72 @@ async function saveRecapImage() {
   T(`từ ${S.people} người${S.photos ? ` · ${S.photos} tấm ảnh` : ""}`, 255, 58, "#ffffff", "#2f4f9a");
   if (S.words.length) T(S.words.slice(0, 3).map(w => w[0]).join(" · "), 330, 50, "#7dffa8");
   if (S.hasT) T(`đông vui nhất lúc ${hourText(S.peakH)}`, 395, 44, "#8fd3ff");
-  const url = c.toDataURL("image/png");
-  const box = $("rImgBox"); box.querySelector("img").src = url; box.hidden = false;
-  const dl = $("rDl"); dl.href = url; dl.download = "Christmast2026-recap.png";
+  await showImage(c, "Christmast2026-recap", "Christmast2026 recap", "image/png");
+}
+/* the picture box: hold to save, share or download */
+async function showImage(c, name, title, type = "image/jpeg") {
+  const file0 = name + (type === "image/png" ? ".png" : ".jpg"), url = c.toDataURL(type, .92);
+  const box = $("rImgBox"), im = box.querySelector("img"); im.src = url; im.alt = title; box.hidden = false;
+  const dl = $("rDl"), sh = $("rShare"); dl.href = url; dl.download = file0; sh.hidden = true;
   try {
-    const blob = await (await fetch(url)).blob(), file = new File([blob], "Christmast2026-recap.png", { type: "image/png" });
-    const sh = $("rShare"); sh.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
-    sh.onclick = () => navigator.share({ files: [file], title: "Christmast2026 recap" }).catch(() => {});
+    const blob = await (await fetch(url)).blob(), file = new File([blob], file0, { type });
+    sh.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+    sh.onclick = () => navigator.share({ files: [file], title }).catch(() => {});
   } catch (e) {}
 }
+/* one card as a 9:16 story picture, with its photo and its aura */
+async function cardImage(w) {
+  const W = 1080, H = 1920, c = mk(W, H), x = c.getContext("2d"), LW = 860, LX = (W - LW) / 2, P = 60, IW = LW - 2 * P, F = z => `${z}px "VT323", monospace`;
+  await document.fonts.load('60px "VT323"', w.name + w.msg).catch(() => {});
+  let im = null;
+  if (w.p) { const d = await loadPhoto(w.p); if (d) { im = new Image(); im.src = d; try { await im.decode(); } catch (e) { im = null; } } }
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#070b24"); g.addColorStop(1, "#24346e"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const R = rnd(hash(w.id)); x.fillStyle = "#fffbe8";
+  for (let i = 0; i < 240; i++) { const z = R() < .15 ? 8 : 4; x.globalAlpha = .3 + R() * .7; x.fillRect(R() * W | 0, R() * H | 0, z, z); }
+  x.globalAlpha = 1; x.imageSmoothingEnabled = false;
+  const tw = 104, th = G.treeH + 18, sc = 9;
+  x.drawImage(tint(G.tree, "#0c1336", .3), G.cx - 52, G.top - 12, tw, th, (W - tw * sc) / 2, H - 180 - th * sc, tw * sc, th * sc);
+  x.fillStyle = "#eef3f8"; x.fillRect(0, H - 190, W, 190); x.fillStyle = "#ffffff"; x.fillRect(0, H - 190, W, 12);
+  /* sizes: the text shrinks until the whole letter fits */
+  const ih = im ? Math.min(660, im.height * IW / im.width) : 0; let fs = 84, lines;
+  const cut = t => t.split("\n").map(l => l.split(" ").map(o => { let out = "", cur = ""; for (const ch of o) { if (cur && x.measureText(cur + ch).width > IW) { out += cur + " "; cur = ""; } cur += ch; } return out + cur; }).join(" ")).join("\n");
+  for (;; fs -= 4) { x.font = F(fs); lines = wrap(x, cut(w.msg), IW); if (fs <= 28 || lines.length * fs <= 1230 - (im ? ih + 40 : 0) - 190) break; }
+  let nz = 104; x.font = F(nz); while (nz > 50 && x.measureText(w.name).width > IW) x.font = F(nz -= 4);
+  const LH = 24 + 50 + 50 + nz + 36 + (im ? ih + 40 : 0) + lines.length * fs + 60, LY = Math.max(210, 930 - LH / 2);
+  if (w.a) {
+    const cols = w.a === "rainbow" ? FWC.filter(q => q !== "#ffffff") : [AURAS[w.a][1]], n = cols.length;
+    for (const [bl, k] of [[190, 1], [80, 1], [36, 1]]) cols.forEach((q, i) => {
+      const an = i / n * Math.PI * 2, o = n > 1 ? 12 : 0;
+      x.save(); x.shadowColor = q; x.shadowBlur = bl; x.fillStyle = q; x.fillRect(LX - 6 + Math.cos(an) * o, LY - 6 + Math.sin(an) * o, LW + 12, LH + 12); x.restore();
+    });
+    for (let i = 0; i < 130; i++) {
+      const z = 8 + (R() * 3 | 0) * 4, d = 16 + R() * R() * 130, e = R() * 4 | 0, u = R();
+      const px = e === 0 ? LX - d : e === 1 ? LX + LW + d : LX + u * LW, py = e === 2 ? LY - d : e === 3 ? LY + LH + d : LY + u * LH;
+      x.globalAlpha = 1 - d / 190; x.fillStyle = R() < .25 ? "#fffbe8" : cols[R() * n | 0]; x.fillRect(px | 0, py | 0, z, z);
+    }
+    x.globalAlpha = 1;
+  }
+  x.fillStyle = "#4a2c14"; x.fillRect(LX - 12, LY, LW + 24, LH); x.fillRect(LX, LY - 12, LW, LH + 24);
+  x.fillStyle = "#f3e6c4"; x.fillRect(LX, LY, LW, LH); x.fillStyle = w.c; x.fillRect(LX, LY, LW, 24);
+  x.textBaseline = "top"; x.textAlign = "left"; let y = LY + 74;
+  x.font = F(50); x.fillStyle = "#8a7553"; x.fillText("Lời chúc từ", LX + P, y); y += 50;
+  x.font = F(nz); x.fillStyle = w.c; x.fillText(w.name, LX + P, y); y += nz + 36;
+  if (im) {
+    const iw = Math.min(IW, im.width * ih / im.height); x.fillStyle = "#4a2c14"; x.fillRect(LX + (LW - iw) / 2 - 8, y - 8, iw + 16, ih + 16);
+    x.imageSmoothingEnabled = true; x.drawImage(im, LX + (LW - iw) / 2, y, iw, ih); y += ih + 40;
+  }
+  x.font = F(fs); x.fillStyle = "#2b1a0c"; for (const l of lines) { x.fillText(l, LX + P, y); y += fs; }
+  x.textAlign = "center";
+  const T = (t, ty, z, col, sh) => { x.font = F(z); if (sh) { x.fillStyle = sh; x.fillText(t, W / 2 + 6, ty + 6); } x.fillStyle = col; x.fillText(t, W / 2, ty); };
+  T("CHRISTMAST2026", 80, 84, "#ffe9a6", "#c8323c"); T("Treo lời chúc của bạn tại", H - 152, 46, "#5b6b86"); T((location.host + location.pathname).replace(/\/(index\.html)?$/, "") || "Christmast2026", H - 98, 52, "#a8222c");
+  return c;
+}
+$("picSave").addEventListener("click", async () => {
+  const b = $("picSave"), w = LIST[cur]; if (!w || b.disabled) return;
+  b.disabled = true; b.textContent = "Đang vẽ...";
+  try { await showImage(await cardImage(w), "Christmast2026-thiep", "Thiệp của " + w.name); } catch (e) { console.error(e); toast("Chưa tạo được ảnh, thử lại nhé"); }
+  b.disabled = false; b.textContent = "Lưu ảnh";
+});
 $("rPrev").addEventListener("click", () => rGo(rI - 1));
 $("rNext").addEventListener("click", () => rGo(rI + 1));
 $("rX").addEventListener("click", closeRecap);

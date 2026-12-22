@@ -256,6 +256,14 @@ Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm t
 
 Thiệp đã treo rồi vẫn đổi được aura: người gửi mở thiệp của mình, bấm **Thêm aura** hoặc **Đổi aura**, chọn màu rồi **Lưu aura**. Mỗi thiệp có một mã bí mật chỉ nằm trên máy đã gửi (và trong `keys`, không ai đọc được qua web). Firestore chỉ cho đổi khi đúng mã, nên máy khác không đổi được. Xoá dữ liệu trình duyệt hoặc mở bằng trình duyệt khác thì không đổi được nữa.
 
+## Lưu thiệp thành ảnh
+
+Mở một thiệp, bấm **Lưu ảnh** để tạo ảnh dọc 1080 x 1920 có lời chúc, ảnh đính kèm và aura, vừa khung story. Nhấn giữ ảnh, hoặc bấm **Chia sẻ** / **Tải ảnh**.
+
+## Đếm ngược và pháo hoa 0h
+
+Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 giây cuối hiện số lớn, đúng 0h ngày 25/12 giờ Việt Nam pháo hoa tự bắn 90 giây trên mọi máy đang mở web. Sau đó vẫn chạm trời để bắn. Xem thử: thêm `?demnguoc` vào cuối địa chỉ web. Web đang đóng thì không tự mở lên được.
+
 ## Nhạc
 
 Web tự chơi 4 bài Giáng sinh cổ đã hết bản quyền bằng tiếng hộp nhạc: Jingle Bells, Silent Night, Deck the Halls, We Wish You a Merry Christmas. Nhạc mặc định bật, bắt đầu sau lần chạm đầu tiên (trình duyệt không cho tự phát sớm hơn). iPhone gạt sang im lặng thì không có tiếng. Chỉnh to nhỏ bằng số `VOLUME` trong `index.html`.
@@ -288,7 +296,7 @@ Cảnh tự cập nhật mỗi phút. Muốn xem thử giờ khác, thêm `?gio=
 
 ## Pháo hoa và hiệu ứng Giáng sinh
 
-- **Pháo hoa chỉ nổ khi chạm lên bầu trời** (web mở lên không tự bắn). Trong dịp Giáng sinh (từ 17h ngày 24/12 đến hết 25/12), lần chạm đầu tiên sẽ làm pháo hoa xếp thành chữ **MERRY CHRISTMAS**, sau đó cứ khoảng 12 giây chạm lại sẽ hiện chữ lần nữa.
+- **Pháo hoa chỉ nổ khi chạm lên bầu trời** (web mở lên không tự bắn, trừ 90 giây sau 0h ngày 25/12). Trong dịp Giáng sinh (từ 17h ngày 24/12 đến hết 25/12), lần chạm đầu tiên sẽ làm pháo hoa xếp thành chữ **MERRY CHRISTMAS**, sau đó cứ khoảng 12 giây chạm lại sẽ hiện chữ lần nữa.
 - **Xe tuần lộc của ông già Noel** bay ngang trời vào ban đêm (dịp Giáng sinh thì bay cả ban ngày), con tuần lộc đầu có mũi đỏ.
 - **Cực quang** xanh tím uốn lượn trên trời đêm.
 - Chạm xuống tuyết thì tóe ra tia sáng nhỏ.
