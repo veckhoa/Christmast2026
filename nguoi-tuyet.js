@@ -145,9 +145,9 @@ body[data-st=tree] #pGo{display:block}
   const wait = new Map(E.jget("christmast2026-strokes3", [])); let sending = null, people = 0, joined = false, loaded = false, lastLoad = 0, pollT = 0, back = 6000, lastSend = 0;
   const cv = mk(W, H), cx = cv.getContext("2d"), img = cx.createImageData(W, H), px = img.data; let dx0 = 0, dy0 = 0, dx1 = W - 1, dy1 = H - 1, dirty = true;
   const flush = () => { if (!dirty) return; cx.putImageData(img, 0, 0, dx0, dy0, dx1 - dx0 + 1, dy1 - dy0 + 1); dirty = false; dx0 = W; dy0 = H; dx1 = dy1 = -1; }; /* chỉ vẽ lại vùng vừa đổi */
-  function tone(i) {
-    const o = i * 4; if (!part[i]) { px[o + 3] = 0; return; }
-    const a = art[i], l = lum[i]; let r, g, b;
+  const tone = i => dye(px, i, art[i]);
+  function dye(px, i, a) { /* tô một ô vào ảnh: a = 0 là màu gốc của cảnh */
+    const o = i * 4, l = lum[i]; let r, g, b;
     if (a) [r, g, b] = rgb[a - 1]; else { const c = base[i]; r = c >> 16; g = c >> 8 & 255; b = c & 255; }
     const k = l; px[o] = Math.min(255, r * k); px[o + 1] = Math.min(255, g * k); px[o + 2] = Math.min(255, b * Math.min(1.2, k + (k < 1 ? .05 : 0))); px[o + 3] = 255;
   }
@@ -158,7 +158,16 @@ body[data-st=tree] #pGo{display:block}
   let seenTs = 0;
   async function load(full) {
     lastLoad = Date.now(); const all = full || !loaded, m = await store.loadMan(all ? 0 : seenTs); RECTS.forEach(([t], k) => { if (m.tiles[t] || all) take(k, m.tiles[t] || ".".repeat(SIZE[k])); }); /* lần sau chỉ tải mảnh vừa đổi, đỡ tốn lượt đọc */
-    seenTs = Math.max(seenTs, m.ts || 0); if (all) { people = m.people; joined = m.mine; } loaded = true; sub();
+    seenTs = Math.max(seenTs, m.ts || 0); if (all) { people = m.people; joined = m.mine; } loaded = true; sub(); snap();
+  }
+  /* timelapse: cứ 30 phút, máy đầu tiên thấy tranh có thay đổi thì chụp lại cả bức (nén) vào Firestore "snaps". Recap ghép các tấm này thành phim */
+  const SLOT = 18e5; let ownTs = 0;
+  const pack = () => { let o = ""; for (let i = 0; i < art.length;) { const v = art[i]; let n = 1; while (i + n < art.length && art[i + n] === v) n++; o += (v ? CH[v - 1] : ".") + (n > 1 ? n : ""); i += n; } return o; };
+  const unpack = d => { const a = new Uint8Array(W * H); let i = 0; for (const m of d.matchAll(/([.a-p])(\d*)/g)) { const n = +m[2] || 1, v = CH.indexOf(m[1]) + 1; if (v) a.fill(v, i, i + n); i += n; } return a; };
+  function snap() {
+    const slot = Math.floor(Date.now() / SLOT); if (shut() || !loaded || E.jget("christmast2026-snap", 0) === slot || Math.max(seenTs, ownTs) < (slot - 1) * SLOT) return;
+    E.jset("christmast2026-snap", slot); const d = pack(); if (d.length > 6e5) return;
+    store.saveSnap(String(slot), d).catch(e => { if (e.code !== "permission-denied") { E.jset("christmast2026-snap", 0); console.warn("snap", e.code || e); } }); /* đã có máy khác chụp thì thôi */
   }
   const keep = () => E.jset("christmast2026-strokes3", [...(sending || []), ...wait].slice(-40000));
   async function send(force) {
@@ -167,7 +176,7 @@ body[data-st=tree] #pGo{display:block}
       const by = RECTS.map(() => []); for (const [i, v] of sending) { const [t, j] = tileOf(i); by[t].push([j, v ? CH[v - 1] : "."]); }
       for (let t = 0; t < by.length; t++) { if (!by[t].length) continue; const d = await store.saveMan(RECTS[t][0], SIZE[t], by[t]); for (const [j] of by[t]) sending.delete(cellAt(t, j)); take(t, d); }
       if (!joined && force !== true) { await store.joinMan(); joined = true; people++; sub(); }
-      sending = null; back = 6000; keep(); return true;
+      sending = null; back = 6000; keep(); ownTs = Date.now(); snap(); return true;
     } catch (e) {
       for (const [i, v] of sending) if (!wait.has(i)) wait.set(i, v); sending = null; back = Math.min(60000, back * 2); console.warn("snowman", e.code || e);
       if (back === 24000 && nav.at() === -1) E.toast("Nét vẽ chưa gửi được, web sẽ tự gửi lại");
@@ -310,7 +319,53 @@ body[data-st=tree] #pGo{display:block}
   let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (on) size(); }, 200); });
   $("pGo").addEventListener("click", () => { if (!E.busy()) nav.go(-1); }); $("pBack").addEventListener("click", () => nav.go(0));
   if (!E.jget("christmast2026-paint", 0)) $("pGo").classList.add("new");
-  E.HOME.snowman = async () => { if (!loaded || !shut()) await load(); return { url: picture(900, 1100).toDataURL("image/jpeg", .9), wide: wideArt(), people, painted: art.some(v => v) }; };
-  window.__man = { art, part, zone, wait, cam, send, load, setEdit, get edit() { return edit; }, get loaded() { return loaded; }, get sending() { return sending; } };
+  /* ================= TIMELAPSE ================= */
+  function strokes(was, now) { /* những ô khác nhau giữa hai tấm, xếp theo kiểu loang như đang vẽ */
+    const todo = new Uint8Array(W * H), out = []; let n = 0; for (let i = 0; i < W * H; i++) if (was[i] !== now[i]) { todo[i] = 1; n++; }
+    if (!n) return null; for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) { const s = y * W + x; if (!todo[s]) continue; todo[s] = 0; let k = out.length; out.push(s); while (k < out.length) { const i = out[k++], c = i % W; for (const m of [c ? i - 1 : -1, c < W - 1 ? i + 1 : -1, i - W, i + W]) if (m >= 0 && m < W * H && todo[m] && now[m] === now[i]) { todo[m] = 0; out.push(m); } } }
+    return Uint32Array.from(out, i => i * 32 + now[i]);
+  }
+  async function film(c) {
+    const VW = c.width = 720, VH = c.height = 900, T0 = 92, T1 = 66, AH = VH - T0 - T1, x = c.getContext("2d"), PLAY = 13000, HOLD = 2200, two = n => String(n).padStart(2, "0");
+    const when = t => { const d = new Date(t + 252e5); return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`; };
+    await document.fonts.load('60px "VT323"', "Người tuyết").catch(() => {});
+    let snaps = await store.loadSnaps().catch(e => { console.warn("snaps", e.code || e); return []; }), steps, total;
+    async function cut() {
+      let was = new Uint8Array(W * H); steps = []; const all = [...snaps.map(q => [q.id, q.id * SLOT, () => unpack(q.d)]), ["", 0, () => art.slice()]];
+      for (const [id, t, get] of all) { const now = get(), list = strokes(was, now); if (list) steps.push({ id, t: t || (shut() ? CLOSE : Date.now()), list }); was = now; await new Promise(f => setTimeout(f)); }
+      const w = steps.map(q => 12 + Math.sqrt(q.list.length)), sum = w.reduce((a, b) => a + b, 0) || 1; let at = 0; total = 0; steps.forEach((q, k) => { q.a = at / sum; at += w[k]; q.b = at / sum; total += q.list.length; });
+    }
+    await cut();
+    const world = mk(W, H), wx = world.getContext("2d"), im = wx.createImageData(W, H); let k = 0, n = 0, t0 = 0, run = 0, ended = null;
+    function reset() { for (let i = 0; i < W * H; i++) dye(im.data, i, 0); wx.putImageData(im, 0, 0); k = n = 0; }
+    function paintTo(u) {
+      let ax = W, ay = H, bx = -1, by = -1; const ink = q => { const i = q >> 5, X = i % W, Y = i / W | 0; dye(im.data, i, q & 31); if (X < ax) ax = X; if (X > bx) bx = X; if (Y < ay) ay = Y; if (Y > by) by = Y; };
+      while (k < steps.length) { const q = steps[k], v = clamp((u - q.a) / (q.b - q.a), 0, 1), end = Math.round(q.list.length * v); while (n < end) ink(q.list[n++]); if (v < 1) break; k++; n = 0; }
+      if (bx >= 0) wx.putImageData(im, 0, 0, ax, ay, bx - ax + 1, by - ay + 1);
+    }
+    function draw(u) { /* máy quay đứng gần người tuyết rồi lùi dần ra toàn cảnh */
+      const e = ease(clamp((u - .3) / .5, 0, 1)), z = 2.55 * (VW / W / 2.55) ** e, feet = T0 + AH * .95 + ((AH + H * VW / W) / 2 - (H - SY - MH) * VW / W - AH * .95) * e, ox = VW / 2 - (SX + 80) * z, oy = feet - (SY + MH) * z;
+      x.imageSmoothingEnabled = false; x.fillStyle = "#0d1644"; x.fillRect(0, 0, VW, VH); x.fillStyle = "#d3def1"; x.fillRect(0, oy + H * z - 1, VW, VH); x.drawImage(world, ox, oy, W * z, H * z);
+      x.fillStyle = "#131d49"; x.fillRect(0, 0, VW, T0); x.fillRect(0, VH - T1, VW, T1); x.fillStyle = "#f3e6c4"; x.fillRect(0, T0 - 4, VW, 4); x.fillRect(0, VH - T1, VW, 4);
+      const q = steps[Math.min(k, steps.length - 1)], T = (t, X, Y, s, col, al) => { x.font = `${s}px "VT323", monospace`; x.textAlign = al; x.textBaseline = "middle"; x.fillStyle = "#0a1030"; x.fillText(t, X + 3, Y + 3); x.fillStyle = col; x.fillText(t, X, Y); };
+      T("CHRISTMAST2026", 22, T0 / 2, 46, "#ffe9a6", "left"); T(q ? when(q.t) : "", VW - 22, T0 / 2, 44, "#ffffff", "right");
+      T(u >= 1 ? people > 1 ? `${people} người đã cùng vẽ` : "Cùng nhau vẽ" : "Người tuyết của chúng ta", VW / 2, VH - T1 / 2 + 2, 40, "#ffe9a6", "center"); x.fillStyle = "#ffd84d"; x.fillRect(0, VH - 6, VW * Math.min(1, u), 6);
+    }
+    function tick(now) { if (!run) return; if (!t0) t0 = now; const u = (now - t0) / PLAY; paintTo(Math.min(1, u)); draw(u); if (now - t0 < PLAY + HOLD) run = requestAnimationFrame(tick); else { run = 0; if (ended) { ended(); ended = null; } } }
+    const stop = () => { cancelAnimationFrame(run); run = 0; };
+    const start = () => { stop(); reset(); t0 = 0; run = requestAnimationFrame(tick); };
+    const MIME = window.MediaRecorder && c.captureStream ? ["video/mp4;codecs=avc1.42E01F", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) : ""; let rec = null;
+    async function record() { /* quay lại chính đoạn phim này; phải để màn hình mở tới khi xong */
+      const st = c.captureStream(30), bits = []; rec = new MediaRecorder(st, { mimeType: MIME, videoBitsPerSecond: 6e6 }); rec.ondataavailable = e => { if (e.data.size) bits.push(e.data); };
+      const off = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = no; }), r0 = rec; start(); rec.start(500); await new Promise(f => { ended = f; }); r0.stop(); await off; st.getTracks().forEach(t => t.stop()); rec = null;
+      const type = MIME.split(";")[0]; return new File([new Blob(bits, { type })], "Christmast2026-timelapse." + (type === "video/mp4" ? "mp4" : "webm"), { type });
+    }
+    reset(); draw(0);
+    return { start, stop: () => { stop(); if (ended) { ended(); ended = null; } }, record: MIME ? record : null, length: PLAY + HOLD, get recording() { return !!rec; }, get frames() { return steps.length; },
+      hold() { stop(); const q = steps[Math.min(k, steps.length - 1)]; return q && q.id ? { id: q.id, name: when(q.t) } : null; },
+      async drop(id) { await store.delSnap(id); snaps = snaps.filter(q => q.id !== id); await cut(); start(); } };
+  }
+  E.HOME.snowman = async c => { if (!loaded || !shut()) await load(); return { wide: wideArt(), people, film: await film(c) }; };
+  window.__man = { pack, unpack, snap, art, part, zone, wait, cam, send, load, setEdit, get edit() { return edit; }, get loaded() { return loaded; }, get sending() { return sending; } };
   return { trans, el: $("paint"), entered() { if (!E.jget("christmast2026-wide2", 0)) { E.jset("christmast2026-wide2", 1); setTimeout(() => { if (on && !edit) E.toast("Kéo để xem cả khung cảnh, chỗ nào cũng vẽ được"); }, 2600); } $("pGo").classList.remove("new"); E.jset("christmast2026-paint", 1); } };
 }

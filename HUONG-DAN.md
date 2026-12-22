@@ -47,6 +47,14 @@ service cloud.firestore {
       allow update: if manOpen() && request.resource.data.keys().hasOnly(['ids']) && request.resource.data.ids.size() == resource.data.ids.size() + 1
         && request.resource.data.ids.size() <= 3000 && request.resource.data.ids.hasAll(resource.data.ids);
     }
+    // timelapse nguoi tuyet: moi nua gio 1 tam, ai chup truoc thi giu tam do
+    match /snaps/{t} {
+      allow read: if true;
+      allow create: if manOpen() && t == string(int(request.time.toMillis() / 1800000))
+        && request.resource.data.keys().hasOnly(['d','ts']) && request.resource.data.ts == request.time
+        && request.resource.data.d is string && request.resource.data.d.size() > 0 && request.resource.data.d.size() <= 600000;
+      allow delete: if isOwner();
+    }
     // so bong tuyet dem chung, moi lan them toi da 60
     match /stats/snow {
       allow read: if true;
@@ -313,7 +321,7 @@ Tấm bảng cúp trong nhà, top 10 cho từng trò, lưu ở `scores/<trò>/to
 
 Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, điểm cao nhất được gửi lên bảng xếp hạng.
 
-Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=7")` cuối `index.html` để điện thoại tải bản mới.
+Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=8")` cuối `index.html` để điện thoại tải bản mới.
 
 ## Ném tuyết
 
@@ -341,6 +349,8 @@ Từ **ngày 25/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc
 5. Ảnh mọi người gửi kèm.
 6. Tất cả lời chúc chạy chữ như cuối phim.
 7. Lời cảm ơn kèm pháo hoa, và nút **Lưu ảnh recap** để lưu hoặc chia sẻ ảnh tổng kết.
+
+8. **Timelapse người tuyết:** từ 22/12, cứ 30 phút có người vào vẽ hoặc xem thì web chụp lại tranh một lần (`snaps`), Recap ghép thành phim khoảng 15 giây, có nút lưu video và lưu hình. Chủ cây thấy thêm nút **Xoá khung này**: bấm để dừng ở khung đang chiếu, bấm lần nữa để xoá khung đó.
 
 **Xem trước ngay:** https://veckhoa.github.io/Christmast2026/?recap (chỉ trang người tuyết: `?recap=ve`)
 
