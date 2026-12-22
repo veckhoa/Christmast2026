@@ -381,7 +381,8 @@ body.recapping #fx{z-index:61}
 .rcin p{margin:0 0 22px;font-size:22px;line-height:1.15;color:#fff}
 .rcin b{display:block;font-weight:400;font-size:26px}
 @keyframes rcred{from{transform:translateY(58vh)}to{transform:translateY(-100%)}}
-#rMan{max-width:86%;max-height:62vh;max-height:62svh;min-height:200px;image-rendering:auto;box-shadow:0 0 0 4px #f3e6c4,0 0 0 8px #4a2c14}
+#rManW{max-width:86%;max-height:24vh;max-height:24svh;margin-top:14px;box-shadow:0 0 0 3px #f3e6c4,0 0 0 6px #4a2c14}
+#rMan{max-width:86%;max-height:36vh;max-height:36svh;min-height:150px;image-rendering:auto;box-shadow:0 0 0 4px #f3e6c4,0 0 0 8px #4a2c14}
 .rs .btn{pointer-events:auto;min-width:240px}
 #rImgBox{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(7,11,36,.94)}
 #rImgBox[hidden],#cd[hidden]{display:none}
@@ -1152,8 +1153,8 @@ async function makeStore() {
             if (had !== on) throw e; /* already saved that way: only this phone's note was out of date */
           }
         },
-        /* the shared snowman: three strings of coloured cells. A save reads the newest string, lays this phone's cells on top and writes it back in one transaction */
-        async loadMan() { const s = await F.getDocs(F.collection(db, "snowman")), tiles = {}; let people = 0, mine = false; s.forEach(d => { if (d.id === "by") { const ids = d.data().ids || []; people = ids.length; mine = ids.includes(ME); } else tiles[d.id] = d.data().d; }); return { tiles, people, mine }; },
+        /* the shared snowman: nine strings of coloured cells. A save reads the newest string, lays this phone's cells on top and writes it back in one transaction */
+        async loadMan(since) { const col = F.collection(db, "snowman"), s = await F.getDocs(since ? F.query(col, F.where("ts", ">", F.Timestamp.fromMillis(since - 3000))) : col), tiles = {}; let ts = 0; let people = 0, mine = false; s.forEach(d => { if (d.id === "by") { const ids = d.data().ids || []; people = ids.length; mine = ids.includes(ME); } else { const v = d.data(); tiles[d.id] = v.d; if (v.ts) ts = Math.max(ts, v.ts.toMillis()); } }); return { tiles, people, mine, ts }; },
         async clearMan() { await F.deleteDoc(F.doc(db, "snowman", "by")); }, /* chủ cây xoá hết tranh thì đếm lại người vẽ từ đầu */
         async saveMan(t, N, cells) {
           const ref = F.doc(db, "snowman", t);
@@ -2146,7 +2147,7 @@ function openRecap() {
       sl.push([`<h2 class="rt">Cảm ơn ${S.people} người đã treo thiệp</h2><div class="rcred"><div class="rcin rnames" id="rcin">${names}</div></div>`, Math.min(30000, Math.max(12000, S.people * 120))]);
     }
   }
-  if (HOME.snowman) sl.push([`<p class="rk" id="rManT">Người tuyết mọi người cùng vẽ</p><img id="rMan" alt="Người tuyết khổng lồ mọi người cùng tô"><button class="btn sm" id="rManS" type="button">Lưu hình này</button>`, 8000]);
+  if (HOME.snowman) sl.push([`<p class="rk" id="rManT">Người tuyết mọi người cùng vẽ</p><img id="rMan" alt="Người tuyết khổng lồ mọi người cùng tô"><img id="rManW" alt="Cả tấm bảng mọi người cùng vẽ"><button class="btn sm" id="rManS" type="button">Lưu hình này</button>`, 8000]);
   sl.push([`<h2 class="rt">Cảm ơn mọi người ✦</h2><p class="rk">Chúc cả nhà một năm mới thật nhiều niềm vui.<br>Hẹn gặp lại Giáng sinh 2027!</p><button class="btn" id="rSave" type="button">Lưu ảnh recap</button><button class="btn ghost sm" id="rAgain" type="button">Xem lại từ đầu</button>`, 0]);
   $("rslides").innerHTML = sl.map(s => `<section class="rs">${s[0]}</section>`).join("");
   $("rbars").innerHTML = sl.map(() => "<i><b></b></i>").join("");
@@ -2157,8 +2158,8 @@ function openRecap() {
     LIST.filter(w => w.p).slice(-9).forEach(w => { const im = new Image(); im.alt = "Ảnh của " + w.name; g.appendChild(im); loadPhoto(w.p).then(d => { if (d) im.src = d; else im.remove(); }); });
   }
   if (HOME.snowman) {
-    $("rManS").onclick = () => { clearTimeout(rTimer); const im = $("rMan"); if (!im.src) return; const c = mk(im.naturalWidth, im.naturalHeight); c.getContext("2d").drawImage(im, 0, 0); showImage(c, "Christmast2026-nguoi-tuyet", "Người tuyết Christmast2026"); };
-    HOME.snowman().then(m => { const im = $("rMan"); if (!im) return; im.src = m.url; if (m.people > 1) $("rManT").textContent = `Người tuyết ${m.people} người cùng vẽ`; }).catch(e => console.warn("snowman", e));
+    $("rManS").onclick = () => { clearTimeout(rTimer); const c = $("rManS")._c; if (!c) return; showImage(c, "Christmast2026-nguoi-tuyet", "Người tuyết Christmast2026"); };
+    HOME.snowman().then(m => { const im = $("rMan"); if (!im) return; im.src = m.url; $("rManW").src = m.wide.toDataURL("image/jpeg", .85); $("rManS")._c = m.wide; if (m.people > 1) $("rManT").textContent = `Người tuyết ${m.people} người cùng vẽ`; }).catch(e => console.warn("snowman", e));
   }
   $("rSave").onclick = saveRecapImage; $("rAgain").onclick = () => rGo(0);
   rGo(0);
@@ -2362,7 +2363,7 @@ store.subscribe((list, fresh) => {
   }).catch(() => {}); }
 startModeration();
 updateSentUI();
-import("./nha-noel.js?v=5").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
+import("./nha-noel.js?v=6").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
   setName: n => { NAME = n; $("name").value = n; try { localStorage.setItem("noel-name", n); } catch (e) {} },
   busy: () => animating || document.body.dataset.st !== "tree" || !!document.querySelector(".modal.on") || document.body.classList.contains("recapping") || !$("rImgBox").hidden })).catch(e => console.error("nha-noel", e));
 if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); }
