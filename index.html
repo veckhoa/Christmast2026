@@ -639,7 +639,7 @@ function build() {
   G.front = fr; G.sman = sn;
   /* a red board with the new year, standing in the snow. Drawn after the night colours, so it stays bright */
   G.board = !NY ? null : f => {
-    const str = String(nyYear()), bw = str.length * 4 + 3, bx = G.cx - (bw >> 1), by = G.base + 5;
+    const str = String(nyYear()), bw = str.length * 4 + 3, bx = G.cx - (bw >> 1), by = G.base - 3;
     f.fillStyle = "#4a2c14"; f.fillRect(bx + 2, by + 8, 1, 4); f.fillRect(bx + bw - 3, by + 8, 1, 4);
     f.fillStyle = "#ffd84d"; f.fillRect(bx, by, bw, 9); f.fillStyle = "#c62828"; f.fillRect(bx + 1, by + 1, bw - 2, 7);
     [...str].forEach((ch, k) => sprite(f, bx + 2 + k * 4, by + 2, FONT[ch], { "#": "#ffe27a" }));
