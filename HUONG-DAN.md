@@ -342,7 +342,7 @@ Từ **ngày 25/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc
 6. Tất cả lời chúc chạy chữ như cuối phim.
 7. Lời cảm ơn kèm pháo hoa, và nút **Lưu ảnh recap** để lưu hoặc chia sẻ ảnh tổng kết.
 
-**Xem trước ngay:** https://veckhoa.github.io/Christmast2026/?recap
+**Xem trước ngay:** https://veckhoa.github.io/Christmast2026/?recap (chỉ trang người tuyết: `?recap=ve`)
 
 ## Ngày và đêm
 
