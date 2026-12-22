@@ -112,12 +112,17 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 #sWrite{justify-content:flex-start}
 #fMsg{margin:auto 0;flex:none}
 #fMsg textarea.field{height:6em}
+#recapSoon{margin:0;padding:8px 16px;background:rgba(200,50,60,.92);color:#fff8e2;font-size:21px;line-height:1.15;text-align:center;box-shadow:3px 0 0 #4a2c14,-3px 0 0 #4a2c14,0 3px 0 #4a2c14,0 -3px 0 #4a2c14;animation:rsn 1.6s steps(5) infinite alternate}
+#recapSoon b{font-weight:400;color:#ffe27a}
+#recapSoon[hidden]{display:none}
+@keyframes rsn{to{background:rgba(168,34,44,.92);transform:translateY(-3px)}}
 .shake{animation:shk .3s steps(4)}
 @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
 <section class="screen" id="sName">
   <p class="brand">Christmast2026</p>
   <h1 class="title">Cây thông<br>lời chúc<small>Ghi tên, gửi một lời chúc<br>và treo nó lên cây Noel chung</small></h1>
+  <p id="recapSoon" hidden>★ 25/12 có <b>Recap Giáng sinh</b> ★<br>Nhớ quay lại xem nhé!</p>
   <form class="panel px" id="fName" autocomplete="off">
     <label for="name">Tên của bạn là gì?</label>
     <input class="field" id="name" maxlength="24" placeholder="Nhập tên..." enterkeyhint="next" autocapitalize="words">
@@ -2147,7 +2152,7 @@ $("rX").addEventListener("click", closeRecap);
 $("rImgX").addEventListener("click", () => { $("rImgBox").hidden = true; });
 $("recapBtn").addEventListener("click", openRecap);
 $("recapBig").addEventListener("click", openRecap);
-function updateRecapUI() { const on = recapOpen(); $("recapBtn").hidden = !on; $("recapBig").hidden = !on; }
+function updateRecapUI() { const on = recapOpen(); $("recapBtn").hidden = !on; $("recapBig").hidden = !on; const d = new Date(); $("recapSoon").hidden = on || d.getMonth() !== 11; }
 updateRecapUI();
 
 /* owner: review cards that contain banned words */
