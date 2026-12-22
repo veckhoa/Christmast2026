@@ -18,35 +18,6 @@ Web chỉ có 1 file `index.html`. Có 3 bước: tạo nơi lưu lời chúc ch
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // cam xuc: moi may 1 cam xuc cho moi thiep, so dem phai khop voi ghi chu cua may do trong reacts
-    function reactCount(b, n, now, was) {
-      return now in ['','t','j','c'] && now != was
-        && n.get('et', 0) == b.get('et', 0) + (now == 't' ? 1 : 0) - (was == 't' ? 1 : 0)
-        && n.get('ej', 0) == b.get('ej', 0) + (now == 'j' ? 1 : 0) - (was == 'j' ? 1 : 0)
-        && n.get('ec', 0) == b.get('ec', 0) + (now == 'c' ? 1 : 0) - (was == 'c' ? 1 : 0);
-    }
-    function reactOk(id) {
-      let n = request.resource.data;
-      return n.diff(resource.data).affectedKeys().hasOnly(['et','ej','ec','ek']) && n.ek is string
-        && getAfter(/databases/$(database)/documents/reacts/$(n.ek)).data.w == id
-        && reactCount(resource.data, n, getAfter(/databases/$(database)/documents/reacts/$(n.ek)).data.e,
-             exists(/databases/$(database)/documents/reacts/$(n.ek)) ? get(/databases/$(database)/documents/reacts/$(n.ek)).data.e : '');
-    }
-    match /wishes/{id} {
-      allow update: if reactOk(id);
-    }
-    match /reacts/{r} {
-      allow read: if true;
-      allow create, update: if r.matches('^[A-Za-z0-9]{20}_[A-Za-z0-9]{20}$')
-        && request.resource.data.keys().hasOnly(['w','e']) && request.resource.data.w is string && request.resource.data.w.size() <= 60
-        && request.resource.data.w.matches('[\\s\\S]*' + r[20:41])
-        && (resource == null || resource.data.w == request.resource.data.w)
-        && getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.w)).data.ek == r
-        && reactCount(get(/databases/$(database)/documents/wishes/$(request.resource.data.w)).data,
-             getAfter(/databases/$(database)/documents/wishes/$(request.resource.data.w)).data,
-             request.resource.data.e, resource == null ? '' : resource.data.e);
-      allow delete: if isOwner();
-    }
     // so bong tuyet dem chung, moi lan them toi da 60
     match /stats/snow {
       allow read: if true;
@@ -301,10 +272,9 @@ Mở một thiệp, bấm **Lưu ảnh** để tạo ảnh dọc 1080 x 1920 có
 
 Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 giây cuối hiện số lớn, đúng 0h ngày 25/12 giờ Việt Nam pháo hoa tự bắn 90 giây trên mọi máy đang mở web. Sau đó vẫn chạm trời để bắn. Xem thử: thêm `?demnguoc` vào cuối địa chỉ web. Web đang đóng thì không tự mở lên được.
 
-## Ném tuyết, thả cảm xúc
+## Ném tuyết
 
 - **Ném tuyết:** chạm người tuyết để ném. Số bóng tuyết đếm chung nằm ở `stats/snow`, mỗi máy gửi 6 giây một lần. Cứ thêm 100 quả thì bắn pháo hoa.
-- **Thả cảm xúc:** mỗi máy chọn 1 trong 3 cảm xúc cho mỗi thiệp, bấm lại để bỏ. Số đếm nằm ở `et`, `ej`, `ec` của thiệp, ghi chú từng máy ở `reacts`.
 
 ## Năm mới
 

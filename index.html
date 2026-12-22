@@ -189,13 +189,6 @@ body[data-st=tree] #snowBtn{display:block}
 #snowTag{pointer-events:none;position:absolute;bottom:calc(100% + 2px);left:0;padding:3px 8px;background:rgba(43,26,12,.82);color:#dff1ff;font-size:19px;line-height:1.05;text-align:left;white-space:nowrap}
 #snowTag b{display:block;font-weight:400;color:#ffe27a}
 #snowTag b[hidden]{display:none}
-.rx{gap:10px;margin-top:12px}
-.rx[hidden]{display:none}
-.panel .rx .btn{margin:0;flex:1 1 0;width:auto;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
-.rx .btn i{font-style:normal;font-family:system-ui,"Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:20px;line-height:1;margin-right:6px}
-.rx .btn[aria-pressed=true]{background:#ffe08a}
-.fly{position:fixed;z-index:46;pointer-events:none;font:26px/1 system-ui,"Apple Color Emoji","Noto Color Emoji",sans-serif;animation:fly 1.1s steps(14) forwards}
-@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-130px) scale(1.25)}}
 #modBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:16px;pointer-events:auto}
 #recapBtn:not([hidden]) ~ #modBtn{top:calc(env(safe-area-inset-top) + 72px)}
 #modBtn[hidden]{display:none}
@@ -305,7 +298,6 @@ body[data-st=tree] #snowBtn{display:block}
       <button class="btn ghost sm" id="likeBtn" type="button" aria-pressed="false" aria-label="Thả tim"><svg viewBox="0 0 11 10" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1z"/><path class="i" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v3H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V2h1z"/></svg><span id="likeN">0</span></button>
       <button class="btn ghost sm" id="repBtn" type="button">Trả lời</button>
     </div>
-    <div class="row rx" id="rxRow" role="group" aria-label="Thả cảm xúc"></div>
     <div id="rList" hidden></div>
     <form id="rForm" autocomplete="off" hidden>
       <input class="field" id="rName" maxlength="24" placeholder="Tên của bạn" autocapitalize="words" aria-label="Tên của bạn">
@@ -1060,7 +1052,7 @@ function withMine(list) {
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
   const t = w.t || (w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0);
-  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), et: Math.max(0, w.et | 0), ej: Math.max(0, w.ej | 0), ec: Math.max(0, w.ec | 0), local: !!w.local, a: typeof w.a === "string" && Object.hasOwn(AURAS, w.a) ? w.a : "", p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
+  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), local: !!w.local, a: typeof w.a === "string" && Object.hasOwn(AURAS, w.a) ? w.a : "", p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
 /* one card per phone: every phone gets its own id, and its card is saved under that id */
@@ -1155,15 +1147,6 @@ async function makeStore() {
             if (had !== on) throw e; /* already saved that way: only this phone's note was out of date */
           }
         },
-        /* one of three feelings per phone and card: the phone's own note and the card's counters change in one step */
-        async react(id, e) {
-          const key = ME + "_" + id.slice(-20), ref = F.doc(db, "reacts", key);
-          const s = await F.getDoc(ref), was = s.exists() ? s.data().e : ""; if (was === e) return;
-          const b = F.writeBatch(db), up = { ek: key };
-          if (was) up["e" + was] = F.increment(-1); if (e) up["e" + e] = F.increment(1);
-          b.set(ref, { w: id, e }); b.update(F.doc(db, "wishes", id), up);
-          await b.commit();
-        },
         watchSnow(cb) { return F.onSnapshot(F.doc(db, "stats", "snow"), s => cb(s.exists() ? s.data().n | 0 : 0), e => console.warn("snow", e.code)); },
         async addSnow(k) { await F.setDoc(F.doc(db, "stats", "snow"), { n: F.increment(k) }, { merge: true }); },
         watchReplies(id, cb) { return F.onSnapshot(F.query(F.collection(db, "replies"), F.where("w", "==", id), F.limit(200)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb(null)); },
@@ -1198,9 +1181,7 @@ async function makeStore() {
         },
         async delWish(w) {
           const rs = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", w.id)));
-          const es = await F.getDocs(F.query(F.collection(db, "reacts"), F.where("w", "==", w.id))).catch(() => ({ docs: [] }));
           const b = F.writeBatch(db);
-          es.docs.slice(0, 80).forEach(d => b.delete(d.ref));
           b.delete(F.doc(db, "wishes", w.id)); if (w.p) b.delete(F.doc(db, "photos", w.p));
           const k = w.id.slice(-20); if (/^[A-Za-z0-9]{20}$/.test(k)) { b.delete(F.doc(db, "devices", k)); b.delete(F.doc(db, "keys", k)); } /* the "already sent" mark of that phone */
           rs.docs.slice(0, 400).forEach(d => b.delete(d.ref));
@@ -1257,7 +1238,6 @@ async function makeStore() {
       return { pending: false };
     },
     async like(id, on) { list = list.map(w => w.id === id ? { ...w, h: (w.h | 0) + (on ? 1 : -1) } : w); keep(); },
-    async react(id, e) { const R = jget(K + "-reacts", {}), was = R[id] || ""; if (was === e) return; list = list.map(w => { if (w.id !== id) return w; const n = { ...w }; if (was) n["e" + was] = (n["e" + was] | 0) - 1; if (e) n["e" + e] = (n["e" + e] | 0) + 1; return n; }); R[id] = e; jset(K + "-reacts", R); keep(); },
     watchSnow(cb) { this.sn = cb; cb(jget(K + "-snow", 0)); },
     async addSnow(k) { const n = jget(K + "-snow", 0) + k; jset(K + "-snow", n); this.sn(n); },
     watchReplies(id, cb) { const f = () => cb(REP.filter(x => x.w === id)); repSubs.add(f); f(); return () => repSubs.delete(f); },
@@ -1786,18 +1766,11 @@ function openCardFX(i, btn) {
 }
 /* ---------------- HEARTS, REPLIES, DELETE (inside an open card) ---------------- */
 let stopRep = null, REPLIES = [];
-const FELT = jget("christmast2026-felt", {});
-/* old phones cannot draw the newest emoji: they get a similar one */
-const canDraw = e => { try { const px = t => { const c = mk(24, 24), x = c.getContext("2d"); x.font = "18px system-ui,sans-serif"; x.textBaseline = "top"; x.fillText(t, 2, 2); return x.getImageData(0, 0, 24, 24).data.join(); }; return px(e) !== px("\u{10FFFE}") && px(e) !== px("\u{1FAFF}"); } catch (x) { return true; } };
-const FEEL = { t: ["🎄", "Giáng sinh"], j: ["😂", "Buồn cười"], c: [canDraw("🥹") ? "🥹" : "🥺", "Xúc động"] };
-$("rxRow").innerHTML = Object.entries(FEEL).map(([k, [e, l]]) => `<button class="btn ghost sm" type="button" data-e="${k}" aria-pressed="false" aria-label="${l}"><i>${e}</i><span>0</span></button>`).join("");
 const myReps = () => jget("christmast2026-myreplies", []);
 function paintLike() {
   const w = LIST[cur]; if (!w) return;
   $("likeN").textContent = w.h; $("likeBtn").setAttribute("aria-pressed", LIKED.has(w.id));
   $("repBtn").textContent = w.r ? `Trả lời (${w.r})` : "Trả lời";
-  $("rxRow").hidden = w.local;
-  $("rxRow").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", FELT[w.id] === b.dataset.e); b.lastChild.textContent = w["e" + b.dataset.e]; });
 }
 function paintReplies() {
   const w = LIST[cur]; if (!w) return;
@@ -1863,21 +1836,7 @@ $("tintOk").addEventListener("click", async () => {
   } catch (e) { toast(e.code === "permission-denied" ? "Chỉ máy đã gửi thiệp này mới đổi được aura" : "Chưa lưu được aura: " + (e.code || e.message)); }
   b.disabled = false; b.textContent = "Lưu aura"; if (TINT && TINT.id === id) endTint();
 });
-const liking = new Set(), feeling = new Set();
-$("rxRow").addEventListener("click", async ev => {
-  const b = ev.target.closest("button"), w = LIST[cur]; if (!b || !w || w.local || feeling.has(w.id)) return;
-  const id = w.id, was = FELT[id] || "", e = was === b.dataset.e ? "" : b.dataset.e;
-  const put = (x, from, to) => { if (from) x["e" + from] = Math.max(0, x["e" + from] - 1); if (to) x["e" + to]++; if (to) FELT[id] = to; else delete FELT[id]; jset("christmast2026-felt", FELT); };
-  put(w, was, e); paintLike();
-  if (e) {
-    chime([784, 988, 1175]);
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const r = b.getBoundingClientRect(); for (let i = 0; i < 7; i++) { const f = document.createElement("span"); f.className = "fly"; f.textContent = FEEL[e][0]; f.style.cssText = `left:${r.left + r.width / 2 - 13 + rr(-22, 22)}px;top:${r.top - 6}px;--dx:${rr(-50, 50) | 0}px;animation-delay:${i * 70}ms;opacity:0`; document.body.appendChild(f); setTimeout(() => f.remove(), 1300 + i * 70); } }
-  }
-  feeling.add(id);
-  try { await store.react(id, e); }
-  catch (err) { const x = LIST.find(y => y.id === id); if (x === w) put(x, e, was); else { if (was) FELT[id] = was; else delete FELT[id]; jset("christmast2026-felt", FELT); } if (curId === id) paintLike(); toast("Chưa thả cảm xúc được: " + (err.code || err.message)); }
-  feeling.delete(id);
-});
+const liking = new Set();
 $("likeBtn").addEventListener("click", async () => {
   const w = LIST[cur]; if (!w || liking.has(w.id)) return;
   const on = !LIKED.has(w.id), id = w.id, set = v => { v ? LIKED.add(id) : LIKED.delete(id); jset("christmast2026-liked", [...LIKED]); };
