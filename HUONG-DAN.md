@@ -250,7 +250,7 @@ Thiệp có từ trong danh sách không lên cây chung mà vào hàng chờ `p
 - `SOFT`: từ tuỳ ngữ cảnh, chỉ chặn ở web.
 - `ALLOW`: cụm từ được bỏ qua, ví dụ "bầu trời".
 
-Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh được bộ nhận diện trong thư mục `loc-anh` kiểm tra ngay trên máy người gửi. Ảnh nghi khiêu dâm, hở hang, hoặc không kiểm tra được thì thiệp vào hàng chờ, ảnh bình thường lên cây ngay. Bộ lọc có thể sai và không nhận ra ảnh bạo lực, xúc phạm; gặp ảnh xấu thì mở thiệp và bấm **Xoá thiệp này**. Chỉnh độ chặt bằng `SAFE_MAX` trong `index.html` (nhỏ hơn là chặt hơn). Khi đưa web lên nơi khác, nhớ chép cả thư mục `loc-anh` và `og.jpg`.
+Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh được bộ nhận diện trong thư mục `loc-anh` kiểm tra ngay trên máy người gửi. Ảnh nghi khiêu dâm, hở hang, hoặc không kiểm tra được thì thiệp vào hàng chờ, ảnh bình thường lên cây ngay. Bộ lọc có thể sai và không nhận ra ảnh bạo lực, xúc phạm; gặp ảnh xấu thì mở thiệp và bấm **Xoá thiệp này**. Chỉnh độ chặt bằng `SAFE_MAX` trong `index.html` (nhỏ hơn là chặt hơn). Khi đưa web lên nơi khác, nhớ chép cả thư mục `loc-anh`, `og.jpg` và `nha-noel.js`.
 
 ## Tim, trả lời, xoá thiệp
 
@@ -271,6 +271,12 @@ Mở một thiệp, bấm **Lưu ảnh** để tạo ảnh dọc 1080 x 1920 có
 ## Đếm ngược và pháo hoa 0h
 
 Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 giây cuối hiện số lớn, đúng 0h ngày 25/12 giờ Việt Nam pháo hoa tự bắn 90 giây trên mọi máy đang mở web. Sau đó vẫn chạm trời để bắn. Xem thử: thêm `?demnguoc` vào cuối địa chỉ web. Web đang đóng thì không tự mở lên được.
+
+## Ngôi nhà Noel và 5 trò chơi
+
+Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, không gửi lên Firebase.
+
+Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=1` ở dòng `import("./nha-noel.js?v=1")` cuối `index.html` để điện thoại tải bản mới.
 
 ## Ném tuyết
 
