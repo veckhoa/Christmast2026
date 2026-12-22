@@ -313,7 +313,7 @@ Tấm bảng cúp trong nhà, top 10 cho từng trò, lưu ở `scores/<trò>/to
 
 Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, điểm cao nhất được gửi lên bảng xếp hạng.
 
-Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=3")` cuối `index.html` để điện thoại tải bản mới.
+Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=4")` cuối `index.html` để điện thoại tải bản mới.
 
 ## Ném tuyết
 

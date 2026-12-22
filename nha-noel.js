@@ -324,7 +324,7 @@ body.home #notice{display:none}
     const g = GAMES[playing]; $("gT").textContent = over ? (over.rec ? "Kỷ lục mới! ✦" : "Hết ván") : g.name;
     $("gBig").hidden = !over; if (over) $("gBig").textContent = score;
     $("gHow").textContent = over ? `${g.unit}\nKỷ lục của bạn: ${BEST[playing] || 0}` : g.how + (BEST[playing] ? `\nKỷ lục của bạn: ${BEST[playing]}` : "");
-    $("gGo").textContent = over ? "Chơi lại ▶" : "Chơi ▶"; $("gPan").hidden = false; $("gRank").textContent = ""; $("gName").hidden = true; if (over) rankLine(playing);
+    $("gGo").textContent = over ? "Chơi lại ▶" : "Chơi ▶"; $("gPan").hidden = false; $("gRank").textContent = ""; $("gName").hidden = true; if (over) { rankLine(playing); $("gPan").style.pointerEvents = "none"; setTimeout(() => { $("gPan").style.pointerEvents = ""; }, 600); } // khỏi bấm nhầm khi đang chạm liên tục
   }
   function openGame(id) {
     if (playing) return; playing = id; $("game").hidden = false; fit(true); score = 0; addScore(0); mid(""); st = GAMES[id].make(); run = false; panel();
