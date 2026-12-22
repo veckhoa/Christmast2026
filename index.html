@@ -121,7 +121,7 @@ body.has-tree .screen{background:rgba(20,34,70,.35)}
 </style>
 <section class="screen" id="sName">
   <p class="brand">Christmast2026</p>
-  <h1 class="title">Cây thông<br>lời chúc<small>Ghi tên, gửi một lời chúc<br>và treo nó lên cây Noel chung</small></h1>
+  <h1 class="title"><span id="mainT">Cây thông<br>lời chúc</span><small>Ghi tên, gửi một lời chúc<br>và treo nó lên cây Noel chung</small></h1>
   <p id="recapSoon" hidden>★ 25/12 có <b>Recap Giáng sinh</b> ★<br>Nhớ quay lại xem nhé!</p>
   <form class="panel px" id="fName" autocomplete="off">
     <label for="name">Tên của bạn là gì?</label>
@@ -184,6 +184,18 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 #sndBtn .off{display:none}
 #sndBtn[aria-pressed=false] .off{display:block}
 #addBtn .nb{display:inline-block;margin-left:8px;padding:0 7px;background:#c8323c;color:#fff}
+#snowBtn{position:fixed;z-index:14;display:none;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body[data-st=tree] #snowBtn{display:block}
+#snowTag{pointer-events:none;position:absolute;bottom:calc(100% + 2px);left:0;padding:3px 8px;background:rgba(43,26,12,.82);color:#dff1ff;font-size:19px;line-height:1.05;text-align:left;white-space:nowrap}
+#snowTag b{display:block;font-weight:400;color:#ffe27a}
+#snowTag b[hidden]{display:none}
+.rx{gap:10px;margin-top:12px}
+.rx[hidden]{display:none}
+.panel .rx .btn{margin:0;flex:1 1 0;width:auto;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.rx .btn i{font-style:normal;font-family:system-ui,"Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:20px;line-height:1;margin-right:6px}
+.rx .btn[aria-pressed=true]{background:#ffe08a}
+.fly{position:fixed;z-index:46;pointer-events:none;font:26px/1 system-ui,"Apple Color Emoji","Noto Color Emoji",sans-serif;animation:fly 1.1s steps(14) forwards}
+@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-130px) scale(1.25)}}
 #modBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:16px;pointer-events:auto}
 #recapBtn:not([hidden]) ~ #modBtn{top:calc(env(safe-area-inset-top) + 72px)}
 #modBtn[hidden]{display:none}
@@ -209,7 +221,7 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 #badge{display:inline-block;margin:6px auto 0;padding:2px 8px;background:rgba(43,26,12,.78);color:#ffe9a6;font-size:17px;line-height:1.1}
 </style>
 <header id="top" class="tree-ui">
-  <h2>Cây thông lời chúc</h2>
+  <h2 id="treeT">Cây thông lời chúc</h2>
   <p id="xmasLine"></p>
   <p id="count"></p>
   <p id="badge" hidden>Chế độ thử: lời chúc chỉ lưu trên máy này</p>
@@ -221,6 +233,7 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
   <button type="button" id="nGo"><b id="nText"></b><span id="nSub"></span></button>
   <button type="button" id="nX" aria-label="Ẩn thông báo">✕</button>
 </div>
+<button id="snowBtn" type="button" aria-label="Ném tuyết vào người tuyết"><span id="snowTag"><b>Ném tuyết!</b><span id="snowN"></span></span></button>
 <footer id="bot" class="tree-ui">
   <div class="row"><button class="btn ghost" id="listBtn" type="button" aria-label="Danh sách thiệp">☰ Thiệp</button><button class="btn" id="addBtn" type="button">+ Viết lời chúc</button></div>
 </footer>
@@ -292,6 +305,7 @@ body[data-st=name] #notice{bottom:calc(env(safe-area-inset-bottom) + 18px)}
       <button class="btn ghost sm" id="likeBtn" type="button" aria-pressed="false" aria-label="Thả tim"><svg viewBox="0 0 11 10" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1z"/><path class="i" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v3H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V2h1z"/></svg><span id="likeN">0</span></button>
       <button class="btn ghost sm" id="repBtn" type="button">Trả lời</button>
     </div>
+    <div class="row rx" id="rxRow" role="group" aria-label="Thả cảm xúc"></div>
     <div id="rList" hidden></div>
     <form id="rForm" autocomplete="off" hidden>
       <input class="field" id="rName" maxlength="24" placeholder="Tên của bạn" autocapitalize="words" aria-label="Tên của bạn">
@@ -493,6 +507,7 @@ function build() {
   const vw = innerWidth, vh = innerHeight;
   const W = Math.max(100, Math.round(160 * vw / vh)), s = vw / W, H = Math.ceil(vh / s);
   Object.assign(G, { W, H, s, offY: vh - H * s, cx: W >> 1, slotCache: {}, layoutCache: null, vw, vh });
+  const NY = G.ny = isNY();
   G.base = H - Math.max(24, Math.ceil(118 / s));
   G.treeH = Math.max(80, Math.min(Math.round(W * 1.6), G.base - 46)); G.top = G.base - G.treeH;
   G.slope = Math.min(G.treeH * .37, W * .45 - 2.5) / G.treeH;
@@ -546,10 +561,10 @@ function build() {
     if (Math.cos(a) < -.15) continue;
     const x = Math.round(G.cx + Math.sin(a) * hw(y) * .9);
     if (!mask[y * W + x]) continue;
-    put(x, y - 1, "#f7d466"); put(x, y, "#e0a52b"); put(x, y + 1, "#a8711a");
+    put(x, y - 1, NY ? "#ff7a6a" : "#f7d466"); put(x, y, NY ? "#d8322c" : "#e0a52b"); put(x, y + 1, NY ? "#8f1a1a" : "#a8711a");
   }
   /* fairy lights: second spiral, positions only (drawn live) */
-  const fl = [], flc = ["#ff4d4d", "#ffd84d", "#5dff8f", "#4dc3ff", "#ff7de9"];
+  const fl = [], flc = NY ? ["#ffd84d", "#ff5a4d", "#ffe9a6"] : ["#ff4d4d", "#ffd84d", "#5dff8f", "#4dc3ff", "#ff7de9"];
   for (let i = 0, last = null; i <= 1600; i++) {
     const u = i / 1600, y = Math.round(G.top + 6 + u * (G.treeH - 10)), a = u * Math.PI * 2 * 5.5 + 2.4;
     if (Math.cos(a) < 0) continue;
@@ -560,7 +575,7 @@ function build() {
   }
   G.fl = fl;
   /* ornaments */
-  const R3 = rnd(9), orns = [], oc = ["#d23a3a", "#5b8fe0", "#7ccf3a", "#9a4fd0", "#e0a52b"];
+  const R3 = rnd(9), orns = [], oc = NY ? ["#e0a52b", "#d8322c", "#f7d466"] : ["#d23a3a", "#5b8fe0", "#7ccf3a", "#9a4fd0", "#e0a52b"];
   for (let k = 0; k < 900 && orns.length < Math.round(G.treeH / 5); k++) {
     const y = Math.round(G.top + 10 + R3() * (G.treeH - 16)), x = Math.round(G.cx + (R3() * 2 - 1) * hw(y) * .82);
     if (!mask[y * W + x] || orns.some(o => (o.x - x) ** 2 + (o.y - y) ** 2 < 50) || fl.some(o => (o.x - x) ** 2 + (o.y - y) ** 2 < 9)) continue;
@@ -573,7 +588,8 @@ function build() {
   for (let k = 0, n = 0; k < 400 && n < Math.round(G.treeH / 25); k++) {
     const y = Math.round(G.top + 20 + R3() * (G.treeH - 30)), x = Math.round(G.cx + (R3() * 2 - 1) * hw(y) * .7);
     if (!mask[y * W + x] || !mask[(y + 4) * W + x] || orns.some(o => (o.x - x) ** 2 + (o.y - y) ** 2 < 30)) continue;
-    sprite(t, x - 1, y, [".rw", "w.r", "r..", "w..", "r.."], { r: "#e23b3b", w: "#ffffff" }); n++;
+    if (NY) sprite(t, x - 1, y, [".g.", "rrr", "ryr", "rrr", "rrr"], { r: "#d8322c", y: "#ffe27a", g: "#e0a52b" }); /* red envelopes */
+    else sprite(t, x - 1, y, [".rw", "w.r", "r..", "w..", "r.."], { r: "#e23b3b", w: "#ffffff" }); n++;
   }
   /* star */
   sprite(t, G.cx - 6, G.top - 9, ["......#......", ".....###.....", ".....###.....", "#############", ".###########.", "..#########..", "...#######...", "...###.###...", "..###...###..", "..##.....##..", ".#.........#."], { "#": "#efc95a" });
@@ -581,6 +597,7 @@ function build() {
   put(G.cx, G.top - 6, "#fff3b0"); put(G.cx - 1, G.top - 5, "#fff3b0"); put(G.cx + 1, G.top - 5, "#fff3b0");
   /* presents under the tree */
   const gift = (gx, w, h, col, rib) => {
+    if (NY) { col = gx & 1 ? "#d8322c" : "#e0a52b"; rib = gx & 1 ? "#ffe27a" : "#b01f1f"; }
     const x = G.cx + gx, y = G.base + 2 - h;
     t.fillStyle = shade(col, -.35); t.fillRect(x, y, w, h);
     t.fillStyle = col; t.fillRect(x, y, w - 1, h - 1);
@@ -605,7 +622,9 @@ function build() {
     f.fillStyle = "#1f8a4a"; f.fillRect(lx - 3, top + 9, 7, 1); f.fillStyle = "#c8323c"; f.fillRect(lx - 1, top + 8, 3, 3);
     G.lamps.push({ x: lx, y: top + 2, yb });
   };
+  const sn = mk(W, H);
   const snowman = (sx, yb) => {
+    const f = sn.getContext("2d"); G.sm = { x: sx, yb };
     disc(f, sx, yb - 4, 4, "#f4f8fb"); disc(f, sx, yb - 10, 3, "#f8fbfd"); disc(f, sx, yb - 15, 2, "#ffffff");
     f.fillStyle = "#c9d6e2"; f.fillRect(sx + 2, yb - 2, 2, 1); f.fillRect(sx + 2, yb - 8, 1, 1);
     f.fillStyle = "#1b1b1b"; f.fillRect(sx - 1, yb - 16, 1, 1); f.fillRect(sx + 1, yb - 16, 1, 1); f.fillRect(sx, yb - 11, 1, 1); f.fillRect(sx, yb - 9, 1, 1);
@@ -617,7 +636,15 @@ function build() {
   };
   if (W >= 150) { lamp(G.cx - 58); lamp(G.cx + 58); snowman(G.cx - 72, G.base + 8); }
   else { lamp(W - 5); snowman(9, G.base + 12); }
-  G.front = fr;
+  G.front = fr; G.sman = sn;
+  /* a red board with the new year, standing in the snow. Drawn after the night colours, so it stays bright */
+  G.board = !NY ? null : f => {
+    const str = String(nyYear()), bw = str.length * 4 + 3, bx = G.cx - (bw >> 1), by = G.base + 5;
+    f.fillStyle = "#4a2c14"; f.fillRect(bx + 2, by + 8, 1, 4); f.fillRect(bx + bw - 3, by + 8, 1, 4);
+    f.fillStyle = "#ffd84d"; f.fillRect(bx, by, bw, 9); f.fillStyle = "#c62828"; f.fillRect(bx + 1, by + 1, bw - 2, 7);
+    [...str].forEach((ch, k) => sprite(f, bx + 2 + k * 4, by + 2, FONT[ch], { "#": "#ffe27a" }));
+  };
+  { const b = $("snowBtn"), sm = G.sm; b.style.left = (sm.x - 8) * s + "px"; b.style.top = G.offY + (sm.yb - 23) * s + "px"; b.style.width = 17 * s + "px"; b.style.height = 25 * s + "px"; $("snowTag").style.left = Math.max(0, 6 - (sm.x - 8) * s) + "px"; }
 
   /* bunting lights across the top */
   G.bunt = [];
@@ -661,7 +688,7 @@ function buildTime() {
   if (T.warm > 0) { b.globalCompositeOperation = "source-atop"; b.globalAlpha = T.warm * .12; b.fillStyle = "#ff9a5a"; b.fillRect(0, G.hor - 20, W, H); b.globalAlpha = 1; b.globalCompositeOperation = "source-over"; }
   G.bg = bg;
   G.treeT = tint(G.tree, "#0c1336", T.dark * .5);
-  G.frontT = tint(G.front, "#121a44", shadeA * .9);
+  G.frontT = tint(G.front, "#121a44", shadeA * .9); G.smanT = tint(G.sman, "#121a44", shadeA * .9); if (G.board) { const f = G.frontT.getContext("2d"); f.globalAlpha = 1; f.globalCompositeOperation = "source-over"; G.board(f); }
   G.cloudA = mix("#fcfdff", "#2c3560", T.dark); G.cloudB = mix("#d6e2f4", "#1c2448", T.dark);
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = top;
   document.body.style.background = bot;
@@ -705,14 +732,14 @@ function loop(now) {
     glow(G.cx, G.top - 5, "#ffe38a", (.18 + .3 * D) * (.8 + .2 * Math.sin(now * .003)) * ta, 7);
     S.globalAlpha = 1;
   }
-  S.drawImage(G.frontT, 0, 0);
+  S.drawImage(G.frontT, 0, 0); drawSnowman(now);
   for (const l of G.lamps) { S.globalAlpha = 1; S.fillStyle = D > .3 ? "#fff3c0" : "#ffe9a6"; S.fillRect(l.x - 1, l.y, 3, 3); if (D > .05) glow(l.x, l.y + 1, "#ffd58a", D * .45, 4); }
-  drawSleigh(now); stepParts(FRONT, dt, now);
+  drawSleigh(now); drawBalls(now); stepParts(FRONT, dt, now);
   /* bunting lights */
   S.globalAlpha = 1; S.fillStyle = D > .5 ? "#11131c" : "#3b3b45";
   for (let x = 0; x < G.W; x++) S.fillRect(x, G.bunt[x], 1, 1);
   for (let x = 2, i = 0; x < G.W; x += 5, i++) {
-    const y = G.bunt[x] + 1, c = ["#ff4d4d", "#ffd84d", "#5dff8f", "#4dc3ff"][i % 4], on = (i + Math.floor(now / 400)) % 3 !== 0;
+    const y = G.bunt[x] + 1, c = (G.ny ? ["#ffd84d", "#ff5a4d", "#ffe9a6", "#ff5a4d"] : ["#ff4d4d", "#ffd84d", "#5dff8f", "#4dc3ff"])[i % 4], on = (i + Math.floor(now / 400)) % 3 !== 0;
     S.globalAlpha = 1; S.fillStyle = on ? c : shade(c, -.55); S.fillRect(x, y, 1, 2);
     if (on) glow(x, y + 1, c, .1 + .3 * D, 2);
   }
@@ -727,10 +754,18 @@ function loop(now) {
 function isXmas() { if (DEMO || (CD_TEST && Date.now() >= NOEL)) return true; const d = new Date(), day = d.getDate(); return d.getMonth() === 11 && ((day === 24 && d.getHours() >= 17) || day === 25); }
 /* Đếm ngược tới 0h ngày 25/12 giờ Việt Nam, cùng một lúc trên mọi máy. Xem thử: thêm ?demnguoc vào cuối địa chỉ web (đếm từ 15 giây). */
 const CD_TEST = new URLSearchParams(location.search).has("demnguoc") ? Date.now() + 15000 : 0;
+/* Năm mới: từ 0h ngày 31/12 cây đổi trang trí, đếm ngược tới 0h ngày 1/1, giữ đến hết tháng 1. Xem thử: ?namoi */
+const NY_TEST = new URLSearchParams(location.search).has("namoi") ? Date.now() + 15000 : 0;
 const NOEL = CD_TEST || Date.UTC(new Date().getUTCFullYear(), 11, 24, 17), SHOW_MS = 90000;
+const NYE = NY_TEST || Date.UTC(new Date().getUTCFullYear(), 11, 31, 17);
+const vnDate = () => new Date(Date.now() + 7 * 36e5); /* read with getUTC...: the clock in Vietnam */
+const nyYear = () => { const v = vnDate(); return v.getUTCFullYear() + (v.getUTCMonth() === 0 ? 0 : 1); };
+const isNY = () => { const v = vnDate(), m = v.getUTCMonth(); return !!NY_TEST || m === 0 || (m === 11 && v.getUTCDate() === 31); };
+const nyDone = () => NY_TEST ? Date.now() >= NYE : vnDate().getUTCMonth() === 0;
+const EVENTS = NY_TEST ? [NYE] : [NOEL, NYE], nextEvent = () => EVENTS.find(t => Date.now() < t + SHOW_MS) || EVENTS[EVENTS.length - 1];
 let cdLast = null, showText = 0, nextAuto = 0, wake = null;
 function countTick() {
-  const left = NOEL - Date.now(), sec = Math.ceil(left / 1000);
+  const left = nextEvent() - Date.now(), sec = Math.ceil(left / 1000);
   if (sec === cdLast) return;
   const prev = cdLast; cdLast = sec;
   if (left > 0 && left <= 864e5) $("xmasLine").textContent = xmasLine();
@@ -738,20 +773,22 @@ function countTick() {
   const cd = $("cd"), big = sec > 0 && sec <= 10 && document.body.dataset.st !== "write"; cd.hidden = !big;
   if (big) { cd.innerHTML = `<b>${sec}</b>`; chime([sec <= 3 ? 1047 : 784]); }
   if (sec <= 0 && prev > 0) { $("xmasLine").textContent = xmasLine(); updateRecapUI(); chime([523, 659, 784, 1047, 1319, 1568]); }
-  if (left < -SHOW_MS && wake) { Promise.resolve(wake).then(l => l && l.release()).catch(() => {}); }
+  if ((left < -SHOW_MS || left > 6e5) && wake) { Promise.resolve(wake).then(l => l && l.release()).catch(() => {}); }
 }
 setInterval(countTick, 200);
 /* fireworks go off by themselves for a minute and a half after midnight */
 function autoShow(now) {
-  const t = Date.now() - NOEL; if (t < 0 || t > SHOW_MS) return;
-  if (now > showText) { showText = now + 13000; lastText = now; textShow(); }
+  const t = Date.now() - nextEvent(); if (t < 0 || t > SHOW_MS) return;
+  if (now > showText) { showText = now + (isNY() ? 7000 : 13000); lastText = now; textShow(); }
   if (now > nextAuto) { const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; nextAuto = now + (calm ? 2500 : t < 12000 ? rr(150, 350) : rr(350, 900)); launch(); if (!calm && Math.random() < .35) launch(); }
 }
 function xmasLine() {
-  const left = NOEL - Date.now();
-  if (left > 0 && left <= 864e5) { const q = Math.ceil(left / 1000), z = n => String(n).padStart(2, "0"); return `Giáng sinh sau ${z(q / 3600 | 0)}:${z((q / 60 | 0) % 60)}:${z(q % 60)}`; }
+  const left = nextEvent() - Date.now(), ny = nextEvent() === NYE;
+  if (left > 0 && left <= 864e5) { const q = Math.ceil(left / 1000), z = n => String(n).padStart(2, "0"); return `${ny ? "Năm mới " + nyYear() : "Giáng sinh"} sau ${z(q / 3600 | 0)}:${z((q / 60 | 0) % 60)}:${z(q % 60)}`; }
   const d = new Date(), m = d.getMonth(), day = d.getDate();
+  if (isNY() && nyDone()) return `Chúc mừng năm mới ${nyYear()}! ✦ chạm trời bắn pháo hoa`;
   if (isXmas()) return "Giáng sinh vui vẻ! ✦ chạm trời bắn pháo hoa";
+  if (m === 11 && day > 25) return `Còn ${32 - day} ngày nữa là năm mới ${nyYear()} ✦`;
   if (recapOpen()) return "Cảm ơn mọi người! Bấm Recap để xem lại ✦";
   if (m === 11 && day < 24) return `Còn ${25 - day} ngày nữa là Giáng sinh`;
   return "Chạm trời để bắn pháo hoa";
@@ -782,16 +819,21 @@ const FONT = {
   R: ["###.", "#..#", "###.", "#.#.", "#..#"], Y: ["#...#", ".#.#.", "..#..", "..#..", "..#.."],
   C: [".###", "#...", "#...", "#...", ".###"], H: ["#..#", "#..#", "####", "#..#", "#..#"],
   I: ["###", ".#.", ".#.", ".#.", "###"], S: [".###", "#...", ".##.", "...#", "###."],
-  T: ["#####", "..#..", "..#..", "..#..", "..#.."], A: [".##.", "#..#", "####", "#..#", "#..#"], " ": ["..", "..", "..", "..", ".."]
+  T: ["#####", "..#..", "..#..", "..#..", "..#.."], A: [".##.", "#..#", "####", "#..#", "#..#"], " ": ["..", "..", "..", "..", ".."],
+  P: ["###.", "#..#", "###.", "#...", "#..."], N: ["#...#", "##..#", "#.#.#", "#..##", "#...#"], W: ["#...#", "#...#", "#.#.#", "##.##", "#...#"],
+  0: ["###", "#.#", "#.#", "#.#", "###"], 1: [".#.", "##.", ".#.", ".#.", "###"], 2: ["###", "..#", "###", "#..", "###"], 3: ["###", "..#", "###", "..#", "###"], 4: ["#.#", "#.#", "###", "..#", "..#"],
+  5: ["###", "#..", "###", "..#", "###"], 6: ["###", "#..", "###", "#.#", "###"], 7: ["###", "..#", "..#", ".#.", ".#."], 8: ["###", "#.#", "###", "#.#", "###"], 9: ["###", "#.#", "###", "..#", "###"]
 };
+let nyTurn = 0;
 function textShow() {
+  const ny = isNY(), big = ny && nyTurn++ % 2 === 0, str = big ? String(nyYear()) : ny ? "HAPPY NEW YEAR" : "MERRY CHRISTMAS", z = big ? 3 : 1;
   const pts = []; let cx = 0, li = 0;
-  for (const ch of "MERRY CHRISTMAS") {
-    const g = FONT[ch], col = li < 5 ? "#ffd84d" : (li % 2 ? "#ff5a5a" : "#5dff8f");
-    g.forEach((row, j) => [...row].forEach((p, i) => { if (p === "#") pts.push([cx + i, j, col]); }));
+  for (const ch of str) {
+    const g = FONT[ch], col = big ? (li % 2 ? "#ff5a5a" : "#ffd84d") : ny ? (li < 5 ? "#ffd84d" : li < 9 ? "#ffffff" : "#ff5a5a") : li < 5 ? "#ffd84d" : (li % 2 ? "#ff5a5a" : "#5dff8f");
+    g.forEach((row, j) => [...row].forEach((p, i) => { if (p === "#") for (let q = 0; q < z * z; q++) pts.push([(cx + i) * z + q % z, j * z + (q / z | 0), col]); }));
     cx += g[0].length + 1; li++;
   }
-  const w = cx - 1, x0 = Math.round((G.W - w) / 2), y0 = Math.max(Math.ceil(112 / G.s), G.top - 17), sx = G.cx, sy = y0 + 2;
+  const w = (cx - 1) * z, x0 = Math.round((G.W - w) / 2), y0 = Math.max(Math.ceil(112 / G.s), G.top - 17), sx = G.cx, sy = y0 + 2;
   burst(BACK, sx, sy, "peony", "#ffffff", 30); flash = 1;
   for (const [px, py, c] of pts) BACK.push({ text: true, sx, sy, x: sx, y: sy, tx: x0 + px, ty: y0 + py, ox: rr(-25, 25), oy: rr(-18, 10), t: 0, life: 5400, c });
 }
@@ -881,12 +923,61 @@ scene.addEventListener("pointerdown", e => {
   if (gy < G.hor - 4) {
     burst(FRONT, gx, gy, pick(["peony", "ring", "crackle", "willow"]), pick(FWC), 48); flash = Math.min(1, flash + .5);
     const now = performance.now();
-    if (isXmas() && now - lastText > 12000) { lastText = now; textShow(); }
+    if ((isXmas() || (isNY() && nyDone())) && now - lastText > 12000) { lastText = now; textShow(); }
   }
   else burst(FRONT, gx, gy, "small", "#ffffff", 16);
 });
 
-setInterval(() => { if (!animating) buildTime(); }, 60000);
+setInterval(() => { if (animating) return; if (G.ny !== isNY()) { build(); dressYear(); renderCards(); } else buildTime(); }, 60000);
+/* titles for the new year */
+function dressYear() {
+  const ny = isNY();
+  $("treeT").textContent = ny ? "Chào năm mới " + nyYear() : "Cây thông lời chúc";
+  $("mainT").innerHTML = ny ? "Chào năm<br>mới " + nyYear() : "Cây thông<br>lời chúc";
+  $("msg").placeholder = ny ? "Viết lời chúc năm mới của bạn..." : "Viết lời chúc Giáng sinh của bạn...";
+}
+
+/* ---------------- SNOWBALLS ----------------
+   Chạm người tuyết để ném. Số bóng tuyết đếm chung cho mọi người, gửi lên Firebase mỗi 6 giây một lần để tiết kiệm lượt ghi. */
+const BALLS = []; let smHop = -1e9, SNOW = null, snowWait = 0, snowMine = 0, snowTen = null;
+try { snowMine = +localStorage.getItem("christmast2026-snow") || 0; } catch (e) {}
+function drawSnowman(now) {
+  const u = (now - smHop) / 420, on = u >= 0 && u < 1, dx = on ? Math.round(Math.sin(u * Math.PI * 5) * 1.6 * (1 - u)) : 0, dy = on ? -Math.round(Math.sin(u * Math.PI) * 2) : 0;
+  S.globalAlpha = 1; S.drawImage(G.smanT, dx, dy);
+}
+function drawBalls(now) {
+  S.globalAlpha = 1;
+  for (let i = BALLS.length - 1; i >= 0; i--) {
+    const b = BALLS[i], u = (now - b.t) / 430;
+    if (u >= 1) { BALLS.splice(i, 1); burst(FRONT, b.x1, b.y1, "small", "#ffffff", 16); smHop = now; chime([b.f]); continue; }
+    const x = Math.round(b.x0 + (b.x1 - b.x0) * u), y = Math.round(b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * 26);
+    S.fillStyle = "#c9d6e2"; S.fillRect(x - 1, y - 1, 3, 3); S.fillStyle = "#ffffff"; S.fillRect(x - 1, y - 1, 2, 2);
+  }
+}
+const fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
+function paintSnow() {
+  const n = (SNOW || 0) + snowWait; $("snowN").textContent = n || snowMine ? `❄ ${fmt(n)}${snowMine ? ` · bạn ${fmt(snowMine)}` : ""}` : "";
+  $("snowTag").querySelector("b").hidden = snowMine > 2;
+  const ten = Math.floor(n / 100);
+  if (snowTen !== null && ten > snowTen && document.body.dataset.st === "tree") { for (let i = 0; i < 4; i++) setTimeout(launch, i * 180); chime([659, 784, 1047, 1319]); toast(`Mọi người đã ném ${fmt(ten * 100)} quả bóng tuyết! ❄`); }
+  if (SNOW !== null) snowTen = ten;
+}
+$("snowBtn").addEventListener("click", () => {
+  if (BALLS.length > 7 || animating) return;
+  const sm = G.sm, side = sm.x < G.cx ? 1 : -1;
+  BALLS.push({ x0: sm.x + side * rr(26, 48), y0: Math.min(G.H + 2, sm.yb + 14), x1: sm.x + rr(-2.5, 2.5), y1: sm.yb - rr(3, 17), t: performance.now(), f: pick([392, 440, 523, 587]) });
+  snowWait++; snowMine++; try { localStorage.setItem("christmast2026-snow", snowMine); } catch (e) {}
+  paintSnow();
+});
+let snowBusy = false;
+async function sendSnow() {
+  if (!snowWait || snowBusy || !store) return;
+  const k = Math.min(60, snowWait); snowBusy = true; snowWait -= k;
+  try { await store.addSnow(k); } catch (e) { snowWait += k; console.warn("snow", e.code || e); }
+  snowBusy = false; paintSnow();
+}
+setInterval(sendSnow, 6000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) sendSnow(); });
 
 /* ---------------- CARDS ON TREE ---------------- */
 const cardsEl = $("cards");
@@ -969,7 +1060,7 @@ function withMine(list) {
 const norm = w => {
   const name = String(w.name || "").slice(0, MAX_NAME), msg = String(w.msg || "").slice(0, MAX_MSG);
   const t = w.t || (w.ts && typeof w.ts.toMillis === "function" ? w.ts.toMillis() : typeof w.ts === "number" ? w.ts : 0);
-  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), local: !!w.local, a: typeof w.a === "string" && Object.hasOwn(AURAS, w.a) ? w.a : "", p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
+  return { id: w.id, t, name, msg, h: Math.max(0, w.h | 0), r: Math.max(0, w.r | 0), et: Math.max(0, w.et | 0), ej: Math.max(0, w.ej | 0), ec: Math.max(0, w.ec | 0), local: !!w.local, a: typeof w.a === "string" && Object.hasOwn(AURAS, w.a) ? w.a : "", p: typeof w.p === "string" ? w.p.slice(0, 40) : "", c: COLORS.includes(w.c) ? w.c : COLORS[hash(name) % COLORS.length] };
 };
 let FB_ERR = "";
 /* one card per phone: every phone gets its own id, and its card is saved under that id */
@@ -1064,6 +1155,17 @@ async function makeStore() {
             if (had !== on) throw e; /* already saved that way: only this phone's note was out of date */
           }
         },
+        /* one of three feelings per phone and card: the phone's own note and the card's counters change in one step */
+        async react(id, e) {
+          const key = ME + "_" + id.slice(-20), ref = F.doc(db, "reacts", key);
+          const s = await F.getDoc(ref), was = s.exists() ? s.data().e : ""; if (was === e) return;
+          const b = F.writeBatch(db), up = { ek: key };
+          if (was) up["e" + was] = F.increment(-1); if (e) up["e" + e] = F.increment(1);
+          b.set(ref, { w: id, e }); b.update(F.doc(db, "wishes", id), up);
+          await b.commit();
+        },
+        watchSnow(cb) { return F.onSnapshot(F.doc(db, "stats", "snow"), s => cb(s.exists() ? s.data().n | 0 : 0), e => console.warn("snow", e.code)); },
+        async addSnow(k) { await F.setDoc(F.doc(db, "stats", "snow"), { n: F.increment(k) }, { merge: true }); },
         watchReplies(id, cb) { return F.onSnapshot(F.query(F.collection(db, "replies"), F.where("w", "==", id), F.limit(200)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))), () => cb(null)); },
         async lastReply(id) {
           const s = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", id), F.limit(200)));
@@ -1096,7 +1198,9 @@ async function makeStore() {
         },
         async delWish(w) {
           const rs = await F.getDocs(F.query(F.collection(db, "replies"), F.where("w", "==", w.id)));
+          const es = await F.getDocs(F.query(F.collection(db, "reacts"), F.where("w", "==", w.id))).catch(() => ({ docs: [] }));
           const b = F.writeBatch(db);
+          es.docs.slice(0, 80).forEach(d => b.delete(d.ref));
           b.delete(F.doc(db, "wishes", w.id)); if (w.p) b.delete(F.doc(db, "photos", w.p));
           const k = w.id.slice(-20); if (/^[A-Za-z0-9]{20}$/.test(k)) { b.delete(F.doc(db, "devices", k)); b.delete(F.doc(db, "keys", k)); } /* the "already sent" mark of that phone */
           rs.docs.slice(0, 400).forEach(d => b.delete(d.ref));
@@ -1153,6 +1257,9 @@ async function makeStore() {
       return { pending: false };
     },
     async like(id, on) { list = list.map(w => w.id === id ? { ...w, h: (w.h | 0) + (on ? 1 : -1) } : w); keep(); },
+    async react(id, e) { const R = jget(K + "-reacts", {}), was = R[id] || ""; if (was === e) return; list = list.map(w => { if (w.id !== id) return w; const n = { ...w }; if (was) n["e" + was] = (n["e" + was] | 0) - 1; if (e) n["e" + e] = (n["e" + e] | 0) + 1; return n; }); R[id] = e; jset(K + "-reacts", R); keep(); },
+    watchSnow(cb) { this.sn = cb; cb(jget(K + "-snow", 0)); },
+    async addSnow(k) { const n = jget(K + "-snow", 0) + k; jset(K + "-snow", n); this.sn(n); },
     watchReplies(id, cb) { const f = () => cb(REP.filter(x => x.w === id)); repSubs.add(f); f(); return () => repSubs.delete(f); },
     async lastReply(id) { return REP.filter(x => x.w === id).at(-1); },
     async reply(it) {
@@ -1679,11 +1786,18 @@ function openCardFX(i, btn) {
 }
 /* ---------------- HEARTS, REPLIES, DELETE (inside an open card) ---------------- */
 let stopRep = null, REPLIES = [];
+const FELT = jget("christmast2026-felt", {});
+/* old phones cannot draw the newest emoji: they get a similar one */
+const canDraw = e => { try { const px = t => { const c = mk(24, 24), x = c.getContext("2d"); x.font = "18px system-ui,sans-serif"; x.textBaseline = "top"; x.fillText(t, 2, 2); return x.getImageData(0, 0, 24, 24).data.join(); }; return px(e) !== px("\u{10FFFE}") && px(e) !== px("\u{1FAFF}"); } catch (x) { return true; } };
+const FEEL = { t: ["🎄", "Giáng sinh"], j: ["😂", "Buồn cười"], c: [canDraw("🥹") ? "🥹" : "🥺", "Xúc động"] };
+$("rxRow").innerHTML = Object.entries(FEEL).map(([k, [e, l]]) => `<button class="btn ghost sm" type="button" data-e="${k}" aria-pressed="false" aria-label="${l}"><i>${e}</i><span>0</span></button>`).join("");
 const myReps = () => jget("christmast2026-myreplies", []);
 function paintLike() {
   const w = LIST[cur]; if (!w) return;
   $("likeN").textContent = w.h; $("likeBtn").setAttribute("aria-pressed", LIKED.has(w.id));
   $("repBtn").textContent = w.r ? `Trả lời (${w.r})` : "Trả lời";
+  $("rxRow").hidden = w.local;
+  $("rxRow").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", FELT[w.id] === b.dataset.e); b.lastChild.textContent = w["e" + b.dataset.e]; });
 }
 function paintReplies() {
   const w = LIST[cur]; if (!w) return;
@@ -1749,7 +1863,21 @@ $("tintOk").addEventListener("click", async () => {
   } catch (e) { toast(e.code === "permission-denied" ? "Chỉ máy đã gửi thiệp này mới đổi được aura" : "Chưa lưu được aura: " + (e.code || e.message)); }
   b.disabled = false; b.textContent = "Lưu aura"; if (TINT && TINT.id === id) endTint();
 });
-const liking = new Set();
+const liking = new Set(), feeling = new Set();
+$("rxRow").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"), w = LIST[cur]; if (!b || !w || w.local || feeling.has(w.id)) return;
+  const id = w.id, was = FELT[id] || "", e = was === b.dataset.e ? "" : b.dataset.e;
+  const put = (x, from, to) => { if (from) x["e" + from] = Math.max(0, x["e" + from] - 1); if (to) x["e" + to]++; if (to) FELT[id] = to; else delete FELT[id]; jset("christmast2026-felt", FELT); };
+  put(w, was, e); paintLike();
+  if (e) {
+    chime([784, 988, 1175]);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const r = b.getBoundingClientRect(); for (let i = 0; i < 7; i++) { const f = document.createElement("span"); f.className = "fly"; f.textContent = FEEL[e][0]; f.style.cssText = `left:${r.left + r.width / 2 - 13 + rr(-22, 22)}px;top:${r.top - 6}px;--dx:${rr(-50, 50) | 0}px;animation-delay:${i * 70}ms;opacity:0`; document.body.appendChild(f); setTimeout(() => f.remove(), 1300 + i * 70); } }
+  }
+  feeling.add(id);
+  try { await store.react(id, e); }
+  catch (err) { const x = LIST.find(y => y.id === id); if (x === w) put(x, e, was); else { if (was) FELT[id] = was; else delete FELT[id]; jset("christmast2026-felt", FELT); } if (curId === id) paintLike(); toast("Chưa thả cảm xúc được: " + (err.code || err.message)); }
+  feeling.delete(id);
+});
 $("likeBtn").addEventListener("click", async () => {
   const w = LIST[cur]; if (!w || liking.has(w.id)) return;
   const on = !LIKED.has(w.id), id = w.id, set = v => { v ? LIKED.add(id) : LIKED.delete(id); jset("christmast2026-liked", [...LIKED]); };
@@ -1827,6 +1955,10 @@ const SONGS = [
   { bpm: 144, m: "R:2 G-:1 C:1 C:.5 D:.5 C:.5 B-:.5 A-:1 A-:1 A-:1 D:1 D:.5 E:.5 D:.5 C:.5 B-:1 G-:1 G-:1 E:1 E:.5 F:.5 E:.5 D:.5 C:1 A-:1 G-:.5 G-:.5 A-:1 D:1 B-:1 C:2 G-:1 C:1 C:1 C:1 B-:2 B-:1 C:1 B-:1 A-:1 G-:2 D:1 E:1 D:1 C:1 G:1 G-:1 G-:.5 G-:.5 A-:1 D:1 B-:1 C:3",
     c: "R:3 C:3 F:3 D:3 G:3 E:3 A:3 F:2 G:1 C:3 C:3 G:3 F:3 G:3 C:3 G:3 F:2 G:1 C:3" }
 ];
+/* Auld Lang Syne, for the new year */
+const AULD = { bpm: 100, m: "G-:1 C:1.5 C:.5 C:1 E:1 D:1.5 C:.5 D:1 E:1 C:1.5 C:.5 E:1 G:1 A:3 A:1 G:1.5 E:.5 E:1 C:1 D:1.5 C:.5 D:1 E:1 C:1.5 A-:.5 A-:1 G-:1 C:3 A:1 G:1.5 E:.5 E:1 C:1 D:1.5 C:.5 D:1 A:1 G:1.5 E:.5 E:1 G:1 A:3 C+:1 G:1.5 E:.5 E:1 C:1 D:1.5 C:.5 D:1 E:1 C:1.5 A-:.5 A-:1 G-:1 C:3",
+  c: "R:1 C:4 G:4 C:4 F:4 C:4 G:4 F:2 G:2 C:4 C:4 G:4 C:4 F:4 C:4 G:4 F:2 G:2 C:3" };
+const playlist = () => isNY() ? [AULD, SONGS[3], SONGS[2]] : SONGS;
 const SEMI = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
 const CHORD = { C: [48, 55, 60, 64], F: [53, 57, 60, 65], G: [43, 55, 59, 62], D: [50, 54, 57, 62], E: [52, 56, 59, 64], A: [45, 57, 60, 64] };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -1848,11 +1980,11 @@ function playSong(ac, out, S, t0) {
   for (const c of notesOf(S.c)) { const ch = CHORD[c.b]; if (ch) for (let k = 0; k < c.d; k++) pluck(ac, out, hz(k ? ch[1 + (k - 1) % 3] : ch[0]), t0 + (c.at + k) * q, k ? .13 : .2, 1.1); }
   return t0 + mel[mel.length - 1].end * q;
 }
-window.__music = { SONGS, playSong, notesOf, VOLUME }; /* để kiểm tra nhạc */
+window.__music = { SONGS, AULD, playSong, notesOf, VOLUME }; /* để kiểm tra nhạc */
 function musicTick() {
   if (!AC || !soundOn || AC.state !== "running") return;
   if (!songT) songT = AC.currentTime + .15;
-  if (songT - AC.currentTime < 1) { songT = playSong(AC, MUS, SONGS[songI++ % SONGS.length], songT) + 1.6; }
+  if (songT - AC.currentTime < 1) { songT = playSong(AC, MUS, playlist()[songI++ % playlist().length], songT) + 1.6; }
 }
 function wakeSound() {
   if (!soundOn || document.hidden) return;
@@ -2211,11 +2343,12 @@ $("lBox").addEventListener("click", e => {
 });
 
 /* boot */
-build(); sizeFx(); requestAnimationFrame(loop);
+build(); dressYear(); sizeFx(); requestAnimationFrame(loop);
 state("name");
 store = await makeStore();
 if (store.demo) { $("badge").hidden = false; if (FB_ERR) $("badge").textContent += " (lỗi: " + FB_ERR.slice(0, 80) + ")"; }
 let shape = null;
+store.watchSnow(n => { SNOW = n; paintSnow(); });
 const KEYED = new Set(jget("christmast2026-keyed", []));
 store.subscribe((list, fresh) => {
   LIST = withMine(list).map(norm);
