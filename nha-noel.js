@@ -1,5 +1,6 @@
 /* Ngôi nhà Noel: vuốt sang phải từ cây thông, chạm đồ vật phát sáng để chơi 5 trò.
    File này được index.html tải sau khi cây đã hiện, nên không làm chậm lúc mở web. */
+import { initPaint } from "./nguoi-tuyet.js?v=1";
 export function init(E) {
   const { $, G, mk, shade, disc, chime, busy, HOME } = E;
   const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -42,7 +43,23 @@ body.home #notice{display:none}
 #gBig{margin:10px 0 0;font-size:76px;line-height:.9;color:#c8323c}
 #gBig[hidden]{display:none}
 #gHow{margin:10px 0 0;font-size:22px;line-height:1.15;color:#4a3420;white-space:pre-line}
-#gPan .btn{margin-top:16px;width:100%}`;
+#gPan .btn{margin-top:16px;width:100%}
+#gRank{margin:10px 0 0;font-size:21px;line-height:1.1;color:#8a5a14}
+#gRank:empty,#gName[hidden]{display:none}
+#gName{display:flex;gap:10px;align-items:center;margin-top:12px}
+#gName .field{flex:1;min-width:0;margin:0;font-size:20px}
+#gPan #gName .btn{margin:0;width:auto;flex:none}
+#rkTabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#rkTabs button{height:36px;padding:0 9px;border:2px solid #4a2c14;background:#fffaf0;color:#3a2210;font-size:19px;cursor:pointer}
+#rkTabs [aria-pressed=true]{background:#c8323c;color:#fff8e2}
+#rkBox{margin-top:10px;min-height:250px;overflow:auto;flex:1}
+#rkBox p{margin:40px 0;text-align:center;font-size:22px;line-height:1.15;color:#8a7553}
+.rkr{display:flex;align-items:center;gap:10px;min-height:36px;padding:3px 6px;border-bottom:2px dashed var(--paper2);font-size:22px}
+.rkr i{flex:none;width:28px;text-align:center;font-style:normal;color:#8a7553}
+.rkr b{flex:1;min-width:0;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkr span{color:#c8323c}
+.rkr button{min-width:40px;height:34px;border:0;background:none;color:#a23a3a;font-size:19px;cursor:pointer}
+.rkr.me{background:#ffe9a6}`;
   document.head.appendChild(css);
   const wrap = document.createElement("div");
   wrap.innerHTML = `<button class="btn sm" id="hGo" type="button" aria-label="Sang ngôi nhà Noel">Nhà ▶</button>
@@ -54,37 +71,48 @@ body.home #notice{display:none}
 <section id="game" hidden role="dialog" aria-modal="true" aria-label="Trò chơi">
   <div id="gBox"><canvas id="gBg"></canvas><canvas id="gCv"></canvas></div>
   <div id="gHud"><span><b id="gS">0</b></span><span id="gMid"></span><button id="gX" type="button" aria-label="Thoát trò chơi">✕</button></div>
-  <div id="gPan"><div class="panel px"><h2 id="gT"></h2><p id="gBig" hidden></p><p id="gHow"></p><button class="btn" id="gGo" type="button">Chơi ▶</button><button class="btn ghost" id="gOut" type="button">Về nhà</button></div></div>
-</section>`;
+  <div id="gPan"><div class="panel px"><h2 id="gT"></h2><p id="gBig" hidden></p><p id="gHow"></p><p id="gRank"></p><form id="gName" autocomplete="off" hidden><input class="field" id="gNameI" maxlength="24" placeholder="Tên để lên bảng xếp hạng" aria-label="Tên để lên bảng xếp hạng"><button class="btn sm" type="submit">Gửi</button></form><button class="btn" id="gGo" type="button">Chơi ▶</button><button class="btn ghost" id="gOut" type="button">Về nhà</button></div></div>
+</section>
+<div class="modal" id="mRank" role="dialog" aria-modal="true" aria-labelledby="rkT"><div class="panel px letter lpanel"><button class="x" id="rkX" type="button" aria-label="Đóng">✕</button><p class="head" id="rkT">Bảng xếp hạng</p><div id="rkTabs" role="group" aria-label="Chọn trò"></div><div id="rkBox"></div></div></div>`;
   while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
+  $("rkTabs").innerHTML = [["brick", "Phá gạch"], ["catch", "Hứng quà"], ["run", "Tuần lộc"], ["stack", "Đắp tuyết"], ["throw", "Ném tuyết"]].map(([k, n]) => `<button type="button" data-g="${k}">${n}</button>`).join("");
   const house = $("house"), treeBits = ["scene", "cards"].map($), away = ["cards", "top", "bot", "snowBtn", "hGo"].map($);
 
   /* ================= VUỐT =================
      Chỉ dời transform nên điện thoại vẽ bằng GPU. Ngôi nhà trượt đè lên, cây lùi chậm hơn một nửa để có chiều sâu. */
-  let P = 0, drag = null, moved = false, slideT = 0;
-  function place(p, ms) {
+  let P = 0, drag = null, moved = false, slideT = 0, raf0 = 0;
+  const PAINT = initPaint(E, { go: (to, q) => go(to, q), at: () => HOME.on ? P : 0 });
+  function place(p, ms) { /* right side: the house slides over the tree */
     const tr = ms ? `transform ${ms}ms cubic-bezier(.2,.75,.25,1)` : "none";
-    house.style.transition = tr; house.style.transform = `translate3d(${(1 - p) * 100}%,0,0)`;
-    for (const el of treeBits) { el.style.transition = tr; el.style.transform = p || ms ? `translate3d(${-p * 45}%,0,0)` : ""; }
+    house.style.transition = tr; house.style.transform = `translate3d(${(1 - Math.max(0, p)) * 100}%,0,0)`;
+    for (const el of treeBits) { el.style.transition = tr; el.style.transformOrigin = ""; el.style.transform = p || ms ? `translate3d(${-p * 45}%,0,0)` : ""; }
     P = p;
   }
   function show() { house.classList.add("see"); HOME.hide = false; if (!houseOn) { houseOn = true; requestAnimationFrame(houseLoop); } }
-  function settle(to) { /* the slide has ended: only the visible side keeps drawing */
-    clearTimeout(slideT); HOME.on = to === 1; HOME.hide = to === 1;
-    document.body.classList.toggle("home", to === 1);
-    house.inert = to !== 1; for (const el of away) el.inert = to === 1;
-    if (to === 0) { house.classList.remove("see"); houseOn = false; for (const el of treeBits) { el.style.transition = el.style.transform = ""; } }
+  function settle(to) { /* the move has ended: only the visible side keeps drawing */
+    clearTimeout(slideT); P = to; HOME.on = to !== 0; HOME.hide = to !== 0;
+    document.body.classList.toggle("home", to !== 0);
+    house.inert = to !== 1; PAINT.el.inert = to !== -1; for (const el of away) el.inert = to !== 0; $("pGo").inert = to !== 0;
+    if (to !== 1) { house.classList.remove("see"); houseOn = false; }
+    if (to === 0) for (const el of treeBits) { el.style.transition = el.style.transform = el.style.transformOrigin = ""; }
+  }
+  function paintTo(to, ms) { /* left side: driven frame by frame, because it has several layers */
+    cancelAnimationFrame(raf0); HOME.hide = false; for (const el of treeBits) el.style.transition = "none";
+    const from = -P, end = to ? 1 : 0; if (calm || ms < 20) { PAINT.trans(end); settle(to); return; }
+    const t0 = performance.now(), step = now => { const u = clamp((now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, q = from + (end - from) * e; P = -q; PAINT.trans(q); if (u < 1) raf0 = requestAnimationFrame(step); else settle(to); };
+    raf0 = requestAnimationFrame(step);
   }
   function go(to, quick) {
+    if (to === -1 || P < 0) { document.body.classList.toggle("home", to !== 0); paintTo(to, (quick ? 900 : 1250) * Math.max(.25, Math.abs(to - P))); if (to === -1) PAINT.entered(); return; }
     show(); const ms = calm ? 0 : quick ? 260 : 420;
     void house.offsetWidth; place(to, ms); clearTimeout(slideT); slideT = setTimeout(() => settle(to), ms + 40);
-    if (to === 1) { $("hGo").classList.remove("new"); E.jset("christmast2026-home", 1); }
+    if (to === 1) { $("hGo").classList.remove("new"); E.jset("christmast2026-home", 1); syncBest(); }
   }
   HOME.go = go;
   const nowP = () => { const m = new DOMMatrixReadOnly(getComputedStyle(house).transform); return clamp(1 - m.m41 / innerWidth); };
   addEventListener("pointerdown", e => {
-    moved = false; if (drag || !e.isPrimary || e.button > 0 || busy() || playing || e.target.closest("#notice,#toast")) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, p: P, lx: e.clientX, lt: e.timeStamp, v: 0 };
+    moved = false; if (drag || !e.isPrimary || e.button > 0 || busy() || playing || HOME.on && P < 0 || e.target.closest("#notice,#toast")) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, p: P, lx: e.clientX, lt: e.timeStamp, v: 0, side: P > 0 ? 1 : P < 0 ? -1 : 0 };
   }, { passive: true });
   addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -92,27 +120,57 @@ body.home #notice{display:none}
     if (!drag.on) {
       if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-      drag.on = moved = true; clearTimeout(slideT); show(); drag.p = nowP(); drag.x = e.clientX; return;
+      drag.on = moved = true; clearTimeout(slideT); if (!drag.side) drag.side = dx < 0 ? 1 : -1; drag.x = e.clientX;
+      if (drag.side > 0) { show(); drag.p = nowP(); } else { cancelAnimationFrame(raf0); drag.p = P; HOME.hide = false; for (const el of treeBits) el.style.transition = "none"; }
+      return;
     }
     const dt = e.timeStamp - drag.lt; if (dt > 0) { drag.v = drag.v * .6 + (e.clientX - drag.lx) / dt * .4; drag.lx = e.clientX; drag.lt = e.timeStamp; }
-    let p = drag.p - (e.clientX - drag.x) / innerWidth; if (p < 0) p = 0; if (p > 1) p = 1;
-    place(p, 0);
+    const p = drag.p - (e.clientX - drag.x) / innerWidth;
+    if (drag.side > 0) place(clamp(p), 0); else { P = clamp(p, -1, 0); PAINT.trans(-P); }
   }, { passive: true });
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return;
-    if (e.timeStamp - d.lt > 90) d.v = 0;
-    go(Math.abs(d.v) > .35 ? (d.v < 0 ? 1 : 0) : P > .5 ? 1 : 0, true);
+    if (e.timeStamp - d.lt > 90) d.v = 0; const v = d.v * -d.side, near = Math.abs(P) > (d.side > 0 ? .5 : .32);
+    go((Math.abs(v) > .35 ? v > 0 : near) ? d.side : 0, true);
   };
   addEventListener("pointerup", up); addEventListener("pointercancel", up);
   addEventListener("click", e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true); /* a swipe is not a tap */
   addEventListener("keydown", e => {
     if (playing) { if (e.key === "Escape") closeGame(); return; }
     if (busy() || /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
-    if (e.key === "ArrowRight" && P < 1) go(1); if (e.key === "ArrowLeft" && P > 0) go(0);
+    if (e.key === "ArrowRight" && P < 1) go(P < 0 ? 0 : 1); if (e.key === "ArrowLeft" && P > -1) go(P > 0 ? 0 : -1);
   });
   $("hGo").addEventListener("click", () => { if (!busy()) go(1); });
   $("hBack").addEventListener("click", () => go(0));
   if (!E.jget("christmast2026-home", 0)) $("hGo").classList.add("new");
+
+  /* ================= BẢNG XẾP HẠNG ================= */
+  const SENT = E.jget("christmast2026-sent-best", {}); let tab = "brick", tabN = 0;
+  async function sendBest(id) { /* only a phone's own best score is sent, under the name on its card */
+    const n = BEST[id] || 0, name = E.name(); if (!n || !name || SENT[id] >= n) return !!SENT[id];
+    if (E.badWords(name).length) return false;
+    await E.store.sendScore(id, name, n); SENT[id] = n; E.jset("christmast2026-sent-best", SENT); return true;
+  }
+  const syncBest = async () => { for (const id of Object.keys(GAMES)) try { await sendBest(id); } catch (e) { console.warn("score", e.code || e); } };
+  async function showRank(id) {
+    tab = id; const my = ++tabN, box = $("rkBox"); document.querySelectorAll("#rkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === id));
+    box.innerHTML = "<p>Đang tải...</p>"; $("mRank").classList.add("on");
+    try {
+      await sendBest(id).catch(() => {}); const L = await E.store.topScores(id); if (my !== tabN) return;
+      box.innerHTML = L.length ? L.map((r, i) => `<div class="rkr${r.id === E.me ? " me" : ""}"><i>${["🥇", "🥈", "🥉"][i] || i + 1}</i><b>${E.esc(r.name)}</b><span>${r.n}${id === "run" ? "m" : ""}</span>${E.owner() ? `<button type="button" data-d="${E.esc(r.id)}" aria-label="Xoá khỏi bảng">✕</button>` : ""}</div>`).join("") : "<p>Chưa có ai trên bảng.<br>Bạn chơi mở hàng nhé!</p>";
+    } catch (e) { if (my === tabN) box.innerHTML = "<p>Chưa tải được bảng xếp hạng</p>"; console.warn("rank", e.code || e); }
+  }
+  $("rkTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showRank(b.dataset.g); });
+  $("rkX").addEventListener("click", () => $("mRank").classList.remove("on"));
+  $("mRank").addEventListener("click", e => { if (e.target === $("mRank")) $("mRank").classList.remove("on"); });
+  $("rkBox").addEventListener("click", async e => { const b = e.target.closest("button[data-d]"); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Xoá?"; return; } if (!(await E.ownerReady())) { E.toast("Hãy đăng nhập Google của chủ cây để xoá"); return; } try { await E.store.delScore(tab, b.dataset.d); showRank(tab); } catch (err) { E.toast("Chưa xoá được: " + (err.code || err.message)); } });
+  async function rankLine(id) { /* after a round: where this phone stands */
+    const el = $("gRank"); el.textContent = ""; $("gName").hidden = true;
+    if (!BEST[id]) return; if (!E.name()) { $("gName").hidden = false; return; }
+    if (E.badWords(E.name()).length) { el.textContent = "Tên này không lên bảng xếp hạng được"; return; }
+    try { await sendBest(id); const L = await E.store.topScores(id), i = L.findIndex(r => r.id === E.me); if (playing === id && !run) el.textContent = i >= 0 ? `🏆 Bạn đang hạng ${i + 1} trên bảng xếp hạng` : L.length ? `Cần hơn ${L[L.length - 1].n} để vào top 10` : ""; } catch (e) { console.warn("score", e.code || e); }
+  }
+  $("gName").addEventListener("submit", e => { e.preventDefault(); const n = $("gNameI").value.trim().replace(/\s+/g, " ").slice(0, 24); if (!n) return; if (E.badWords(n).length) { E.toast("Bạn chọn tên khác nhé"); return; } E.setName(n); document.activeElement.blur(); rankLine(playing); });
 
   /* ================= VẼ NGÔI NHÀ ================= */
   const hc = $("hCv"), H = hc.getContext("2d");
@@ -172,9 +230,14 @@ body.home #notice{display:none}
       px(c, 29, 6, DEER, DEERP);
     }
   };
+  ART.board = c => { /* 34 x 24 */
+    box(c, 16, 0, 2, 2, "#3a2210"); box(c, 0, 2, 34, 22, "#5b3015"); box(c, 1, 3, 32, 20, "#a96a33"); box(c, 3, 5, 28, 16, "#1c3a30");
+    box(c, 13, 6, 8, 5, "#ffd84d"); box(c, 11, 7, 2, 3, "#e0a52b"); box(c, 21, 7, 2, 3, "#e0a52b"); box(c, 14, 6, 2, 4, "#fff3b0"); box(c, 14, 11, 6, 1, "#e0a52b"); box(c, 16, 12, 2, 1, "#e0a52b"); box(c, 14, 13, 6, 1, "#ffd84d");
+    for (const [x, w] of [[5, 5], [24, 5]]) for (let y = 8; y < 14; y += 3) box(c, x, y, w, 1, "#cfe6d8");
+  };
   const LIST = [
     { id: "brick", art: "fire", w: 54, h: 58 }, { id: "catch", art: "socks", w: 40, h: 28 }, { id: "run", art: "sofa", w: 74, h: 36 },
-    { id: "stack", art: "globe", w: 32, h: 40 }, { id: "throw", art: "window", w: 44, h: 40 }
+    { id: "stack", art: "globe", w: 32, h: 40 }, { id: "throw", art: "window", w: 44, h: 40 }, { id: "rank", art: "board", w: 34, h: 24 }
   ];
   function sprite(o) {
     const c = mk(o.w + 8, o.h + 8), x = c.getContext("2d"); x.translate(4, 4); ART[o.art](x);
@@ -187,8 +250,8 @@ body.home #notice{display:none}
     const W = G.W, HH = G.H; hc.width = W; hc.height = HH; hc.style.height = HH * G.s + "px";
     const wide = W >= 150, e = Math.max(0, HH - 172), cx = W >> 1, at = {};
     let floor;
-    if (wide) { floor = HH - 44; at.fire = [cx - 27, floor - 54]; at.window = [cx - 96, floor - 84]; at.socks = [cx + 44, floor - 74]; at.globe = [cx - 84, floor - 22]; at.sofa = [cx + 28, floor - 14]; }
-    else { const t = 27; at.window = [4, t + 2 + e * .1 | 0]; at.socks = [W - 45, t + 8 + e * .1 | 0]; const fy = t + 49 + e * .42 | 0; at.fire = [3, fy]; floor = fy + 50; at.globe = [W - 38, fy + 19]; at.sofa = [(W - 74) >> 1, Math.min(HH - 46, fy + 70 + e * .22 | 0)]; }
+    if (wide) { floor = HH - 44; at.fire = [cx - 27, floor - 54]; at.window = [cx - 96, floor - 84]; at.socks = [cx + 44, floor - 74]; at.globe = [cx - 84, floor - 22]; at.sofa = [cx + 28, floor - 14]; at.board = [cx - 17, floor - 90]; }
+    else { const t = 27; at.window = [4, t + 2 + e * .1 | 0]; at.socks = [W - 45, t + 8 + e * .1 | 0]; const fy = t + 49 + e * .42 | 0; at.fire = [3, fy]; floor = fy + 50; at.globe = [W - 38, fy + 19]; at.board = [W - 40, Math.round((at.socks[1] + 36 + fy + 19) / 2) - 13]; at.sofa = [(W - 74) >> 1, Math.min(HH - 46, fy + 70 + e * .22 | 0)]; }
     const r = ROOM = mk(W, HH), c = r.getContext("2d");
     /* wallpaper */
     box(c, 0, 0, W, floor, "#24513f"); for (let x = 0; x < W; x += 8) box(c, x, 0, 4, floor, "#285946");
@@ -203,22 +266,19 @@ body.home #notice{display:none}
     /* a small tree and presents in a free corner */
     const tree = (x, yb, h) => { box(c, x - 1, yb - 3, 3, 3, "#5b3a1e"); for (let j = 0; j < h; j++) { const w = Math.round(j * .4 + (j % 6) * .5); box(c, x - w, yb - 3 - h + j, 2 * w + 1, 1, j % 6 > 4 ? "#123d24" : "#1f6b3a"); if (j % 5 === 3) box(c, x - w + 1 + (j * 7) % (2 * w + 1), yb - 3 - h + j, 1, 1, ["#ff5a4d", "#ffd84d", "#9fd3ff"][j % 3]); } box(c, x - 1, yb - 5 - h, 3, 3, "#ffd84d"); };
     if (wide) { tree(cx + 112, floor + 10, 46); tree(cx - 116, floor + 8, 38); }
-    else if (HH > 200) { const f = at.globe; box(c, f[0] + 5, f[1] - 22, 20, 15, "#7a4520"); box(c, f[0] + 6, f[1] - 21, 18, 13, "#ffe9b8"); tree(f[0] + 15, f[1] - 9, 8); }
-    /* framed star over the fireplace on wide rooms */
-    if (wide) { box(c, cx - 13, floor - 86, 26, 20, "#c58a3a"); box(c, cx - 11, floor - 84, 22, 16, "#1c2b5a"); px(c, cx - 4, floor - 80, ["....#....", "...###...", "#########", ".#######.", "..#####..", ".##...##."], { "#": "#ffd84d" }); }
     const obs = $("hObs"); obs.innerHTML = "";
     OBJ = LIST.map((o, i) => {
       const [x, y] = at[o.art], S = sprite(o), b = document.createElement("button"), k = G.s, best = BEST[o.id];
-      b.type = "button"; b.className = "gob"; b.innerHTML = `<span>${GAMES[o.id].name}${best ? `<small>Kỷ lục ${best}</small>` : ""}</span>`; b.setAttribute("aria-label", "Chơi " + GAMES[o.id].name);
+      b.type = "button"; b.className = "gob"; b.innerHTML = `<span>${o.id === "rank" ? "Xếp hạng" : GAMES[o.id].name}${best ? `<small>Kỷ lục ${best}</small>` : ""}</span>`; b.setAttribute("aria-label", o.id === "rank" ? "Bảng xếp hạng" : "Chơi " + GAMES[o.id].name);
       b.style.cssText = `left:${x * k}px;top:${G.vh - HH * k + y * k}px;width:${o.w * k}px;height:${o.h * k}px`;
-      b.addEventListener("click", () => openGame(o.id)); obs.appendChild(b);
+      b.addEventListener("click", () => o.id === "rank" ? showRank(tab) : openGame(o.id)); obs.appendChild(b);
       /* contact shadow */
       if (o.art === "globe" || o.art === "sofa") { c.globalAlpha = .28; box(c, x + 2, y + o.h - 1, o.w - 4, 3, "#1a0d06"); c.globalAlpha = 1; }
       return { ...o, x, y, S, b, g: 0 };
     });
     lit = 0; litT = 0; trimLabels(); document.fonts.ready.then(trimLabels);
   }
-  function trimLabels() { for (const o of OBJ) { const t = o.b.firstChild, w = t.offsetWidth / 2, c = (o.x + o.w / 2) * G.s; t.style.marginLeft = Math.max(0, 6 + w - c) - Math.max(0, c + w + 6 - innerWidth) + "px"; if (o.art === "fire" && G.W < 150) t.style.top = "calc(100% - 20px)"; if (o.art === "globe" && G.W < 150 && G.H < 200) t.style.top = "calc(100% - 26px)"; } }
+  function trimLabels() { for (const o of OBJ) { const t = o.b.firstChild, w = t.offsetWidth / 2, c = (o.x + o.w / 2) * G.s; t.style.marginLeft = Math.max(0, 6 + w - c) - Math.max(0, c + w + 6 - innerWidth) + "px"; if (o.art === "fire" && G.W < 150) t.style.top = "calc(100% - 20px)"; if (o.art === "board") t.style.top = "calc(100% - 26px)"; if (o.art === "globe" && G.W < 150 && G.H < 200) t.style.top = "calc(100% - 26px)"; } }
   const FLK = Array.from({ length: 26 }, () => ({ x: Math.random() * 26, t: Math.random(), v: .8 + Math.random() * .9, w: 1 + Math.random() * 3 | 0 })), WSN = Array.from({ length: 14 }, () => ({ x: Math.random() * 30, y: Math.random() * 28, v: 4 + Math.random() * 7 }));
   function drawHouse(now, dt) {
     H.globalAlpha = 1; H.globalCompositeOperation = "source-over"; H.drawImage(ROOM, 0, 0);
@@ -264,7 +324,7 @@ body.home #notice{display:none}
     const g = GAMES[playing]; $("gT").textContent = over ? (over.rec ? "Kỷ lục mới! ✦" : "Hết ván") : g.name;
     $("gBig").hidden = !over; if (over) $("gBig").textContent = score;
     $("gHow").textContent = over ? `${g.unit}\nKỷ lục của bạn: ${BEST[playing] || 0}` : g.how + (BEST[playing] ? `\nKỷ lục của bạn: ${BEST[playing]}` : "");
-    $("gGo").textContent = over ? "Chơi lại ▶" : "Chơi ▶"; $("gPan").hidden = false;
+    $("gGo").textContent = over ? "Chơi lại ▶" : "Chơi ▶"; $("gPan").hidden = false; $("gRank").textContent = ""; $("gName").hidden = true; if (over) rankLine(playing);
   }
   function openGame(id) {
     if (playing) return; playing = id; $("game").hidden = false; fit(true); score = 0; addScore(0); mid(""); st = GAMES[id].make(); run = false; panel();

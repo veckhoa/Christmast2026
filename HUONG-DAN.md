@@ -18,6 +18,35 @@ Web chỉ có 1 file `index.html`. Có 3 bước: tạo nơi lưu lời chúc ch
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // bang xep hang: moi may 1 dong cho moi tro, chi duoc thay bang diem cao hon
+    match /scores/{g}/top/{k} {
+      allow read: if true;
+      allow create, update: if k.matches('^[A-Za-z0-9]{20}$') && g in ['brick','catch','run','stack','throw']
+        && request.resource.data.keys().hasOnly(['name','n','ts'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
+        && !bad(request.resource.data.name)
+        && request.resource.data.n is int && request.resource.data.n > 0
+        && request.resource.data.n <= (g == 'brick' ? 100000 : g == 'run' ? 20000 : g == 'stack' ? 3000 : 400)
+        && request.resource.data.ts == request.time
+        && (resource == null || request.resource.data.n > resource.data.n);
+      allow delete: if isOwner();
+    }
+    // nguoi tuyet khong lo: ai cung to duoc toi 0h ngay 25/12/2026 gio Viet Nam, sau do khoa lai
+    function manOpen() {
+      return request.time < timestamp.date(2026, 12, 24) + duration.value(17, 'h');
+    }
+    match /snowman/{t} {
+      allow read: if true;
+      allow create, update: if isOwner() || (manOpen() && t in ['a','b','c']
+        && request.resource.data.keys().hasOnly(['d','ts']) && request.resource.data.ts == request.time
+        && request.resource.data.d is string && request.resource.data.d.size() == 12800 && request.resource.data.d.matches('^[.a-p]*$'));
+      allow delete: if isOwner();
+    }
+    match /snowman/by {
+      allow create: if manOpen() && request.resource.data.keys().hasOnly(['ids']) && request.resource.data.ids is list && request.resource.data.ids.size() == 1;
+      allow update: if manOpen() && request.resource.data.keys().hasOnly(['ids']) && request.resource.data.ids.size() == resource.data.ids.size() + 1
+        && request.resource.data.ids.size() <= 3000 && request.resource.data.ids.hasAll(resource.data.ids);
+    }
     // so bong tuyet dem chung, moi lan them toi da 60
     match /stats/snow {
       allow read: if true;
@@ -250,7 +279,7 @@ Thiệp có từ trong danh sách không lên cây chung mà vào hàng chờ `p
 - `SOFT`: từ tuỳ ngữ cảnh, chỉ chặn ở web.
 - `ALLOW`: cụm từ được bỏ qua, ví dụ "bầu trời".
 
-Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh được bộ nhận diện trong thư mục `loc-anh` kiểm tra ngay trên máy người gửi. Ảnh nghi khiêu dâm, hở hang, hoặc không kiểm tra được thì thiệp vào hàng chờ, ảnh bình thường lên cây ngay. Bộ lọc có thể sai và không nhận ra ảnh bạo lực, xúc phạm; gặp ảnh xấu thì mở thiệp và bấm **Xoá thiệp này**. Chỉnh độ chặt bằng `SAFE_MAX` trong `index.html` (nhỏ hơn là chặt hơn). Khi đưa web lên nơi khác, nhớ chép cả thư mục `loc-anh`, `og.jpg` và `nha-noel.js`.
+Cần bật đăng nhập Google (Authentication → Sign-in method) và thêm tên miền của web vào Authorized domains. Ảnh được bộ nhận diện trong thư mục `loc-anh` kiểm tra ngay trên máy người gửi. Ảnh nghi khiêu dâm, hở hang, hoặc không kiểm tra được thì thiệp vào hàng chờ, ảnh bình thường lên cây ngay. Bộ lọc có thể sai và không nhận ra ảnh bạo lực, xúc phạm; gặp ảnh xấu thì mở thiệp và bấm **Xoá thiệp này**. Chỉnh độ chặt bằng `SAFE_MAX` trong `index.html` (nhỏ hơn là chặt hơn). Khi đưa web lên nơi khác, nhớ chép cả thư mục `loc-anh`, `og.jpg`, `nha-noel.js` và `nguoi-tuyet.js`.
 
 ## Tim, trả lời, xoá thiệp
 
@@ -272,11 +301,19 @@ Mở một thiệp, bấm **Lưu ảnh** để tạo ảnh dọc 1080 x 1920 có
 
 Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 giây cuối hiện số lớn, đúng 0h ngày 25/12 giờ Việt Nam pháo hoa tự bắn 90 giây trên mọi máy đang mở web. Sau đó vẫn chạm trời để bắn. Xem thử: thêm `?demnguoc` vào cuối địa chỉ web. Web đang đóng thì không tự mở lên được.
 
+## Người tuyết khổng lồ
+
+Ở màn hình cây, vuốt từ trái sang phải (hoặc bấm **◀ Vẽ**). Mọi người cùng tô chung một người tuyết: chọn phần để phóng to, chọn màu, vẽ bằng một ngón, phóng to thu nhỏ bằng hai ngón. Nét của người khác hiện ra sau khoảng 20 giây. Tranh nằm ở `snowman/a`, `b`, `c`; số người vẽ ở `snowman/by`. Đúng 0h ngày 25/12/2026 giờ Việt Nam tranh khoá lại (cả trên web lẫn trong Firestore), mọi người lưu hình được và hình có trong Recap. Xem thử lúc đã khoá: thêm `?chot`. Code nằm trong `nguoi-tuyet.js`; đổi giờ khoá thì sửa cả `CLOSE` trong file đó và `manOpen` trong Rules.
+
+## Bảng xếp hạng
+
+Tấm bảng cúp trong nhà, top 10 cho từng trò, lưu ở `scores/<trò>/top/<mã máy>`. Mỗi máy chỉ giữ điểm cao nhất. Tên có từ cấm không lên bảng. Ở chế độ chủ cây, mỗi dòng có nút ✕ để xoá.
+
 ## Ngôi nhà Noel và 5 trò chơi
 
-Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, không gửi lên Firebase.
+Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, điểm cao nhất được gửi lên bảng xếp hạng.
 
-Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=1` ở dòng `import("./nha-noel.js?v=1")` cuối `index.html` để điện thoại tải bản mới.
+Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=2")` cuối `index.html` để điện thoại tải bản mới.
 
 ## Ném tuyết
 
