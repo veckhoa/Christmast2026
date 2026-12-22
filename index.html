@@ -382,6 +382,10 @@ body.recapping #fx{z-index:61}
 .rcin b{display:block;font-weight:400;font-size:26px}
 @keyframes rcred{from{transform:translateY(58vh)}to{transform:translateY(-100%)}}
 #rTl{width:auto;height:auto;max-width:88%;max-height:62vh;max-height:62svh;box-shadow:0 0 0 4px #f3e6c4,0 0 0 8px #4a2c14;background:#131d49}
+.rwins{width:min(88vw,380px);display:grid;gap:8px}
+.rwin{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;text-align:left;background:rgba(19,29,73,.85);box-shadow:0 0 0 3px #f3e6c4;padding:7px 12px}
+.rwin small{grid-column:1/-1;font-size:19px;color:#8fd3ff}.rwin b{font-weight:400;font-size:27px;line-height:1.05;color:#ffd84d;overflow-wrap:anywhere}.rwin i{font-style:normal;font-size:22px;color:#fff;white-space:nowrap}
+#rCrew{max-width:86%;max-height:62vh;max-height:62svh;min-height:120px;box-shadow:0 0 0 4px #f3e6c4,0 0 0 8px #4a2c14}
 #rTlB{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;position:relative;z-index:3;pointer-events:auto}
 .rs #rTlB .btn{margin:0;min-width:0;padding-left:14px;padding-right:14px}
 .rs .btn{pointer-events:auto;min-width:240px}
@@ -1167,7 +1171,7 @@ async function makeStore() {
         },
         async joinMan() { await F.setDoc(F.doc(db, "snowman", "by"), { ids: F.arrayUnion(ME) }, { merge: true }).catch(e => { if (e.code !== "permission-denied") throw e; }); },
         async sendScore(g, name, n) { await F.setDoc(F.doc(db, "scores", g, "top", ME), { name, n, ts: F.serverTimestamp() }); },
-        async topScores(g) { const s = await F.getDocs(F.query(F.collection(db, "scores", g, "top"), F.orderBy("n", "desc"), F.limit(10))); return s.docs.map(d => ({ id: d.id, name: String(d.data().name).slice(0, MAX_NAME), n: d.data().n | 0 })); },
+        async topScores(g, k = 10) { const s = await F.getDocs(F.query(F.collection(db, "scores", g, "top"), F.orderBy("n", "desc"), F.limit(k))); return s.docs.map(d => ({ id: d.id, name: String(d.data().name).slice(0, MAX_NAME), n: d.data().n | 0 })); },
         async delScore(g, id) { await F.deleteDoc(F.doc(db, "scores", g, "top", id)); },
         watchSnow(cb) { return F.onSnapshot(F.doc(db, "stats", "snow"), s => cb(s.exists() ? s.data().n | 0 : 0), e => console.warn("snow", e.code)); },
         async addSnow(k) { await F.setDoc(F.doc(db, "stats", "snow"), { n: F.increment(k) }, { merge: true }); },
@@ -1268,7 +1272,7 @@ async function makeStore() {
     async saveMan(t, N, cells) { const m = jget(K + "-man", {}), a = (m[t] || ".".repeat(N)).split(""); for (const [i, c] of cells) a[i] = c; m[t] = a.join(""); jset(K + "-man", m); return m[t]; },
     async joinMan() { jset(K + "-manby", jget(K + "-manby", 0) + 1); },
     async sendScore(g, name, n) { const m = jget(K + "-top", {}); (m[g] = (m[g] || []).filter(x => x.id !== ME)).push({ id: ME, name, n }); jset(K + "-top", m); },
-    async topScores(g) { return (jget(K + "-top", {})[g] || []).sort((a, b) => b.n - a.n).slice(0, 10); },
+    async topScores(g, k = 10) { return (jget(K + "-top", {})[g] || []).sort((a, b) => b.n - a.n).slice(0, k); },
     async delScore(g, id) { const m = jget(K + "-top", {}); m[g] = (m[g] || []).filter(x => x.id !== id); jset(K + "-top", m); },
     watchSnow(cb) { this.sn = cb; cb(jget(K + "-snow", 0)); },
     async addSnow(k) { const n = jget(K + "-snow", 0) + k; jset(K + "-snow", n); this.sn(n); },
@@ -2155,7 +2159,9 @@ function openRecap() {
       sl.push([`<h2 class="rt">Cảm ơn ${S.people} người đã treo thiệp</h2><div class="rcred"><div class="rcin rnames" id="rcin">${names}</div></div>`, Math.min(30000, Math.max(12000, S.people * 120))]);
     }
   }
+  if (HOME.games) sl.push([`<p class="rk">Quán quân trong ngôi nhà Noel</p><div class="rwins" id="rWins">${HOME.games().map(g => `<div class="rwin" data-g="${g.id}"><small>${esc(g.name)}</small><b>...</b><i></i></div>`).join("")}</div>${SNOW ? `<p class="rk">và cả nhà đã ném <b class="rgold">${fmt(SNOW)}</b> quả bóng tuyết ❄</p>` : ""}`, 8000]);
   if (HOME.snowman) sl.push([`<p class="rk" id="rManT">Người tuyết mọi người cùng vẽ</p><canvas id="rTl" width="720" height="900" role="img" aria-label="Phim tua nhanh quá trình mọi người cùng vẽ người tuyết"></canvas><div id="rTlB"><button class="btn sm ghost" id="rTlR" type="button" aria-label="Xem lại từ đầu">↻</button><button class="btn sm" id="rTlV" type="button" hidden>Lưu video</button><button class="btn sm" id="rManS" type="button">Lưu hình</button><button class="btn sm ghost" id="rTlX" type="button" hidden>Xoá khung này</button></div>`, 16500]);
+  if (S.N) sl.push([`<p class="rk">Cả nhà mình trên một tấm ảnh</p><img id="rCrew" alt="Cây thông cùng tên mọi người đã treo thiệp"><button class="btn" id="rCrewS" type="button">Lưu ảnh chung</button>`, 8000]);
   sl.push([`<h2 class="rt">Cảm ơn mọi người ✦</h2><p class="rk">Chúc cả nhà một năm mới thật nhiều niềm vui.<br>Hẹn gặp lại Giáng sinh 2027!</p><button class="btn" id="rSave" type="button">Lưu ảnh recap</button><button class="btn ghost sm" id="rAgain" type="button">Xem lại từ đầu</button>`, 0]);
   $("rslides").innerHTML = sl.map(s => `<section class="rs">${s[0]}</section>`).join("");
   $("rbars").innerHTML = sl.map(() => "<i><b></b></i>").join("");
@@ -2188,6 +2194,11 @@ function openRecap() {
       try { await TL.drop(xb._id); vb._f = null; vb.textContent = "Lưu video"; toast("Đã xoá khung đó khỏi timelapse"); } catch (e) { toast("Chưa xoá được: " + (e.code || e.message)); } idle();
     };
   }
+  if (HOME.games) HOME.games().forEach(async g => {
+    let L = []; try { L = await store.topScores(g.id, 1); } catch (e) { console.warn("scores", e.code || e); }
+    const r = document.querySelector(`#rWins [data-g="${g.id}"]`); if (!r) return; r.querySelector("b").textContent = L[0] ? L[0].name : "Chưa có ai chơi"; r.querySelector("i").textContent = L[0] ? `${fmt(L[0].n)} ${g.unit}` : "";
+  });
+  if (S.N) { let crew = null; crewImage().then(c => { crew = c; const im = $("rCrew"); if (im) im.src = c.toDataURL("image/jpeg", .9); }).catch(e => console.warn("crew", e)); $("rCrewS").onclick = () => { clearTimeout(rTimer); if (crew) showImage(crew, "Christmast2026-ca-nha", "Cây thông lời chúc của chúng ta"); }; }
   $("rSave").onclick = saveRecapImage; $("rAgain").onclick = () => rGo(0);
   rGo(0);
 }
@@ -2211,6 +2222,24 @@ function rGo(i) {
   const cin = s.querySelector("#rcin");
   if (cin) { cin.style.animation = "none"; void cin.offsetWidth; cin.style.animation = `rcred ${d}ms linear forwards`; }
   if (i === sl.length - 1) { burst(FRONT, G.cx, G.top + 10, "ring", "#ffd84d", 50); burst(FRONT, G.cx - 25, G.top + 25, "peony", "#ff7de9", 50); burst(FRONT, G.cx + 25, G.top + 20, "willow", "#ffcf5a", 50); flash = 1; }
+}
+/* one picture with the tree, every card and everybody's name, to post in a group chat */
+async function crewImage() {
+  const W = 1080, pad = 48, mc = mk(8, 8).getContext("2d"), one = new Map(); for (const w of LIST) { const k = w.name.trim().toLowerCase(); if (!one.has(k)) one.set(k, w); }
+  const names = [...one.values()]; await document.fonts.load('60px "VT323"', names.map(w => w.name).join("") + "Cây thông lời chúc").catch(() => {});
+  const fs = names.length <= 40 ? 44 : names.length <= 90 ? 36 : 29, lh = fs + 26, F = z => `${z}px "VT323", monospace`; mc.font = F(fs);
+  const rows = [[]]; let used = 0; for (const w of names) { let t = w.name; while (mc.measureText(t).width > W - 2 * pad - 32) t = t.slice(0, -2) + "…"; const wd = Math.ceil(mc.measureText(t).width) + 28; if (used && used + 14 + wd > W - 2 * pad) { rows.push([]); used = 0; } rows[rows.length - 1].push([t, wd, w.c]); used += (used ? 14 : 0) + wd; }
+  const L = layout(LIST.length), tw = 116, th = G.treeH + 18, sx = G.cx - tw / 2, sy = G.top - 12, sc = Math.min(W * .94 / tw, 1040 / th), ty = 232, by = Math.round(ty + th * sc), y1 = by + 74, H = Math.round(y1 + rows.length * lh + 84);
+  const c = mk(W, H), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, by); g.addColorStop(0, "#070b24"); g.addColorStop(1, "#2a3c7c"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const R = rnd(9); x.fillStyle = "#fffbe8"; for (let i = 0; i < 150; i++) { const s = R() < .15 ? 6 : 3; x.globalAlpha = .35 + R() * .6; x.fillRect(R() * W | 0, R() * by | 0, s, s); } x.globalAlpha = 1; x.imageSmoothingEnabled = false;
+  x.fillStyle = "#e4ecf7"; x.fillRect(0, by - 34, W, 60); x.fillStyle = "#131d49"; x.fillRect(0, by + 26, W, H); x.fillStyle = "#f3e6c4"; x.fillRect(0, by + 26, W, 6);
+  const X0 = (W - tw * sc) / 2, px = v => X0 + (v - sx) * sc, py = v => ty + (v - sy) * sc; x.drawImage(G.tree, sx, sy, tw, th, X0, ty, tw * sc, th * sc);
+  const pics = new Map(); for (const w of LIST) { const u = envURL(w.c, !!w.p); if (!pics.has(u)) { const im = new Image(); im.src = u; await im.decode().catch(() => {}); pics.set(u, im); } }
+  LIST.forEach((w, i) => { const p = L.pts[i], im = pics.get(envURL(w.c, !!w.p)); if (!p) return; x.shadowColor = w.a && AURAS[w.a] ? AURAS[w.a][1] : "transparent"; x.shadowBlur = w.a ? 26 : 0; x.drawImage(im, px(p.x - L.cw / 2), py(p.y - L.ch / 2), L.cw * sc, L.ch * sc); }); x.shadowBlur = 0; x.shadowColor = "transparent";
+  x.textAlign = "center"; x.textBaseline = "top"; const T = (t, y, z, k, q) => { x.font = F(z); if (q) { x.fillStyle = q; x.fillText(t, W / 2 + z / 13, y + z / 13); } x.fillStyle = k; x.fillText(t, W / 2, y); };
+  T("CHRISTMAST2026", 34, 112, "#ffe9a6", "#c8323c"); T(`${names.length} người, ${LIST.length} lời chúc`, 146, 60, "#ffffff", "#2f4f9a");
+  x.textBaseline = "middle"; x.font = F(fs); rows.forEach((r, k) => { let a = (W - r.reduce((n, q) => n + q[1], 0) - 14 * (r.length - 1)) / 2; const y = y1 + k * lh; for (const [t, wd, col] of r) { x.fillStyle = col; x.fillRect(a, y, wd, lh - 14); x.fillStyle = "rgba(0,0,0,.28)"; x.fillRect(a, y + lh - 19, wd, 5); x.fillStyle = "#fff"; x.fillText(t, a + wd / 2, y + (lh - 16) / 2); a += wd + 14; } });
+  x.textBaseline = "top"; T("Giáng sinh an lành ✦", H - 66, 46, "#ffe9a6"); return c;
 }
 async function saveRecapImage() {
   const S = rStats, W = 1080, H = 1350, c = mk(W, H), x = c.getContext("2d");
@@ -2391,10 +2420,10 @@ store.subscribe((list, fresh) => {
   }).catch(() => {}); }
 startModeration();
 updateSentUI();
-import("./nha-noel.js?v=8").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
+import("./nha-noel.js?v=9").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
   setName: n => { NAME = n; $("name").value = n; try { localStorage.setItem("noel-name", n); } catch (e) {} },
   busy: () => animating || document.body.dataset.st !== "tree" || !!document.querySelector(".modal.on") || document.body.classList.contains("recapping") || !$("rImgBox").hidden })).catch(e => console.error("nha-noel", e));
-if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); if (new URLSearchParams(location.search).get("recap") === "ve" && $("rTl")) { rGo(rDur.length - 2); clearTimeout(rTimer); } } /* ?recap=ve: xem trước riêng trang người tuyết */
+if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); if (new URLSearchParams(location.search).get("recap") === "ve" && $("rTl")) { rGo([...$("rslides").children].findIndex(s => s.querySelector("#rTl"))); clearTimeout(rTimer); } } /* ?recap=ve: xem trước riêng trang người tuyết */
 </script>
 </body>
 </html>

@@ -98,11 +98,17 @@ export function initPaint(E, nav) {
 #pTop p{white-space:pre-line;margin:4px 0 0;font-size:18px;line-height:1.05;color:#ffe9a6;text-shadow:2px 2px 0 #1b2a63}
 #pBack{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 16px);padding-left:10px;padding-right:10px}
 #pBar{transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.75,.25,1),visibility 0s .32s;position:absolute;left:0;right:0;bottom:0;padding:9px 10px calc(env(safe-area-inset-bottom) + 10px);background:#f3e6c4;box-shadow:0 -4px 0 #4a2c14;touch-action:manipulation}
-#pBar.up{transform:none;visibility:visible;transition-delay:0s}
+#pBar.up{transform:none;transition-delay:0s}
+#paint.see #pBar.up{visibility:visible} /* chỉ hiện khi đang ở màn hình người tuyết */
 #pView{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:none}
 #pView .btn{pointer-events:auto;padding-left:13px;padding-right:13px}
 #pDone,#pWipeB{position:absolute;left:14px;padding-left:10px;padding-right:10px}
 #pDone{top:calc(env(safe-area-inset-top) + 16px)}
+#pHist{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 152px);padding-left:10px;padding-right:10px}
+#pOld{position:absolute;inset:0;z-index:6;background:#0d1644;color:#ffe9a6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#pOld h2{margin:0;font-weight:400;font-size:32px}#pOld p{margin:0;font-size:24px;color:#fff}
+#pOld canvas{width:min(94vw,800px);height:auto;max-height:52vh;object-fit:contain;image-rendering:pixelated;box-shadow:0 0 0 4px #f3e6c4}
+#pOld input{width:min(84vw,520px);height:36px;accent-color:#ffd84d}#pOld div{display:flex;gap:12px}
 #pWipeB{top:calc(env(safe-area-inset-top) + 92px);background:#c8323c;color:#fff8e2}
 #paint [hidden]{display:none}
 #pBar>div{max-width:560px;margin:0 auto}
@@ -139,6 +145,8 @@ body[data-st=tree] #pGo{display:block}
     <div id="pPal" role="group" aria-label="Màu"></div><div id="pShut" hidden>★ Người tuyết đã chốt lúc 0h ngày 25/12 ★<br>Cảm ơn mọi người! Bấm Lưu hình để giữ làm kỷ niệm.</div></div>
 </section><div id="pWipe" aria-hidden="true"></div>`;
   while (box.firstChild) document.body.appendChild(box.firstChild);
+  $("paint").insertAdjacentHTML("beforeend", `<button class="btn sm" id="pHist" type="button" hidden>Tranh cũ</button>
+<div id="pOld" role="dialog" aria-label="Khôi phục tranh cũ" hidden><h2>Khôi phục tranh</h2><canvas id="pOldC" width="${W}" height="${H}"></canvas><p id="pOldT"></p><input id="pOldR" type="range" min="0" value="0" aria-label="Chọn thời điểm"><div><button class="btn sm ghost" id="pOldA" type="button" aria-label="Tấm trước">◀</button><button class="btn sm ghost" id="pOldB" type="button" aria-label="Tấm sau">▶</button></div><button class="btn" id="pOldGo" type="button">Trả tranh về lúc này</button><button class="btn sm ghost" id="pOldX" type="button">Đóng</button></div>`);
 
   /* ================= DỮ LIỆU ================= */
   const art = new Uint8Array(W * H); /* 0 = chưa tô, 1..16 = màu */
@@ -183,7 +191,8 @@ body[data-st=tree] #pGo{display:block}
     }
     keep(); return false;
   }
-  setInterval(() => { if (edit && shut()) { done(); setEdit(false); } if (wait.size && !stroke && Date.now() - lastSend > back) send(); if (nav.at() === -1 && !document.hidden && !shut() && !stroke && Date.now() - lastLoad > 20000) load().catch(() => {}); }, 1000);
+  let wasShut = shut();
+  setInterval(() => { if (!wasShut && shut()) { wasShut = true; if (edit) { done(); setEdit(false); } sub(); if (on) { room(); aim(far ? 11 : 0); E.toast("Người tuyết đã chốt! Cảm ơn mọi người"); setTimeout(() => load(true).catch(() => {}), 2500); } } /* đúng giờ khoá thì đổi sang màn hình đã chốt và tải bản cuối */ if (wait.size && !stroke && Date.now() - lastSend > (CLOSE - Date.now() < 1e4 ? Math.min(back, 1200) : back)) send(); /* 10 giây cuối gửi dồn dập để không mất nét */ if (nav.at() === -1 && !document.hidden && !shut() && !stroke && Date.now() - lastLoad > 20000) load().catch(() => {}); }, 1000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { keep(); send(); } });
   function sub() { $("pSub").textContent = shut() ? `${people ? people + " người đã cùng vẽ" : "Đã chốt"}` : `Tô tới 0h 25/12${people ? `\n${people} người vẽ` : ""}`; $("pBar").classList.toggle("shut", shut()); $("pShut").hidden = !shut(); chrome(); }
 
@@ -268,7 +277,7 @@ body[data-st=tree] #pGo{display:block}
   $("pPal").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; color = +b.dataset.c; if (tool === "erase") tool = "brush"; paintTools(); });
   /* chủ cây: xoá hết nét vẽ, hoặc chỉ phần đang chọn; còn ở màn hình này thì khôi phục được */
   let undoWipe = null, sure = 0;
-  function wipeLabel() { const b = $("pWipeB"); clearTimeout(sure); sure = 0; b.disabled = false; b.hidden = !E.owner(); b.textContent = undoWipe ? "↶ Khôi phục" : edit && pid(sel) ? `Xoá nét: ${GROUP[pid(sel)] || PARTS[sel][0]}` : "Xoá hết nét vẽ"; }
+  function wipeLabel() { const b = $("pWipeB"); clearTimeout(sure); sure = 0; b.disabled = false; b.hidden = !E.owner(); $("pHist").hidden = !E.owner() || edit; b.textContent = undoWipe ? "↶ Khôi phục" : edit && pid(sel) ? `Xoá nét: ${GROUP[pid(sel)] || PARTS[sel][0]}` : "Xoá hết nét vẽ"; }
   $("pWipeB").addEventListener("click", async () => {
     const b = $("pWipeB"), k = edit && pid(sel) ? sel : 0;
     if (!undoWipe && !sure) { b.textContent = "Bấm lần nữa để xoá"; sure = setTimeout(wipeLabel, 3500); return; }
@@ -312,13 +321,46 @@ body[data-st=tree] #pGo{display:block}
     wipe.style.visibility = q > .02 && q < .98 ? "visible" : "hidden";
     bands.forEach((c, i) => { const u = clamp((q - .06 - LAG[i]) / .75, 0, 1); c.style.transform = `translate3d(${-200 + u * 300}vw,${Math.sin(u * 3.1) * -8}px,0) rotate(-4deg)`; });
     const seen = q >= .5; $("paint").classList.toggle("see", seen); if (seen && !on) enter(); if (!seen && on) leave();
-    pc.style.transform = seen && b < 1 ? `scale(${1.5 - ease(b) * .5})` : ""; $("pTop").style.opacity = $("pBack").style.opacity = $("pView").style.opacity = $("pWipeB").style.opacity = b < 1 ? b * b : "";
+    pc.style.transform = seen && b < 1 ? `scale(${1.5 - ease(b) * .5})` : ""; $("pTop").style.opacity = $("pBack").style.opacity = $("pView").style.opacity = $("pWipeB").style.opacity = $("pHist").style.opacity = b < 1 ? b * b : "";
   }
   function enter() { on = true; sel = 0; edit = far = false; farLabel(); undoWipe = null; paintTools(); sub(); size(); if (!calm) { cam.z = want.z * 1.7; cam.y = SY + 192; rate = 2.4; gliding = true; } /* ngước nhìn từ chân lên mũ */ frame.l = 0; raf = requestAnimationFrame(frame); if (!loaded || Date.now() - lastLoad > 8000) load(Date.now() - lastLoad > 120000).catch(e => { console.warn("snowman", e.code || e); E.toast("Chưa tải được người tuyết"); }); }
-  function leave() { on = false; edit = false; cancelAnimationFrame(raf); cancel(); pts.clear(); pinch = null; send(); }
+  function leave() { on = false; edit = false; $("pOld").hidden = true; chrome(); cancelAnimationFrame(raf); cancel(); pts.clear(); pinch = null; send(); }
   let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (on) size(); }, 200); });
   $("pGo").addEventListener("click", () => { if (!E.busy()) nav.go(-1); }); $("pBack").addEventListener("click", () => nav.go(0));
   if (!E.jget("christmast2026-paint", 0)) $("pGo").classList.add("new");
+  /* ================= KHÔI PHỤC TRANH (chủ cây) =================
+     Chọn một tấm đã chụp cho timelapse rồi trả tranh về đúng lúc đó. Tranh ngay trước khi trả được cất trên máy này, để đổi ý thì lấy lại. */
+  const clock = t => { const d = new Date(t + 252e5), z = n => String(n).padStart(2, "0"); return `${z(d.getUTCHours())}:${z(d.getUTCMinutes())} ngày ${z(d.getUTCDate())}/${z(d.getUTCMonth() + 1)}`; };
+  let olds = [], oldSure = 0;
+  const oldLabel = () => { clearTimeout(oldSure); oldSure = 0; $("pOldGo").disabled = false; $("pOldGo").textContent = "Trả tranh về lúc này"; };
+  function oldShow(k) {
+    const r = $("pOldR"); k = clamp(k, 0, olds.length - 1); r.value = k; oldLabel(); const q = olds[k], a = unpack(q.d), c = $("pOldC").getContext("2d"), m = c.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) dye(m.data, i, a[i]); c.putImageData(m, 0, 0); $("pOldT").textContent = `${q.name} (${k + 1}/${olds.length})`; $("pOldA").disabled = !k; $("pOldB").disabled = k === olds.length - 1;
+  }
+  async function oldList() {
+    olds = (await store.loadSnaps()).map(q => ({ d: q.d, t: q.id * SLOT, name: "Tranh lúc " + clock(q.id * SLOT) }));
+    const b = E.jget("christmast2026-backup", null); if (b && b.d) { olds.push({ d: b.d, t: b.t, name: `Trước lần trả tranh ${clock(b.t)}` }); olds.sort((x, y) => x.t - y.t); }
+  }
+  $("pHist").addEventListener("click", async () => {
+    const b = $("pHist"); b.disabled = true;
+    try { await load(); await oldList(); if (!olds.length) E.toast("Chưa có tấm tranh cũ nào"); else { $("pOldR").max = olds.length - 1; $("pOld").hidden = false; oldShow(olds.length - 1); } }
+    catch (e) { console.warn("snaps", e.code || e); E.toast("Chưa tải được tranh cũ"); }
+    b.disabled = false;
+  });
+  $("pOldX").addEventListener("click", () => { $("pOld").hidden = true; oldLabel(); });
+  $("pOldR").addEventListener("input", e => oldShow(+e.target.value)); $("pOldA").addEventListener("click", () => oldShow(+$("pOldR").value - 1)); $("pOldB").addEventListener("click", () => oldShow(+$("pOldR").value + 1));
+  $("pOldGo").addEventListener("click", async () => {
+    const b = $("pOldGo"); if (!oldSure) { b.textContent = "Bấm lần nữa để trả tranh"; oldSure = setTimeout(oldLabel, 3500); return; }
+    clearTimeout(oldSure); b.disabled = true; let ok = false;
+    try {
+      if (!(await E.ownerReady())) { E.toast("Hãy đăng nhập Google của chủ cây để khôi phục"); oldLabel(); return; }
+      b.textContent = "Đang trả tranh..."; done(); for (let n = 0; sending && n < 80; n++) await new Promise(f => setTimeout(f, 100)); await load(true);
+      const a = unpack(olds[+$("pOldR").value].d), before = pack(); let n = 0; for (let i = 0; i < W * H; i++) if (art[i] !== a[i]) { put(i, a[i]); wait.set(i, a[i]); n++; }
+      if (!n) { E.toast("Tranh hiện tại đã giống tấm này"); oldLabel(); return; }
+      E.jset("christmast2026-backup", { d: before, t: Date.now() }); undo.length = 0; undoWipe = null; paintTools(); ok = await send(true);
+    } catch (e) { console.warn("snowman", e.code || e); }
+    $("pOld").hidden = true; oldLabel(); wipeLabel(); E.toast(ok ? "Đã trả tranh về lúc đó" : "Chưa lưu được, web sẽ tự thử lại");
+  });
   /* ================= TIMELAPSE ================= */
   function strokes(was, now) { /* những ô khác nhau giữa hai tấm, xếp theo kiểu loang như đang vẽ */
     const todo = new Uint8Array(W * H), out = []; let n = 0; for (let i = 0; i < W * H; i++) if (was[i] !== now[i]) { todo[i] = 1; n++; }
@@ -367,5 +409,5 @@ body[data-st=tree] #pGo{display:block}
   }
   E.HOME.snowman = async c => { if (!loaded || !shut()) await load(); return { wide: wideArt(), people, film: await film(c) }; };
   window.__man = { pack, unpack, snap, art, part, zone, wait, cam, send, load, setEdit, get edit() { return edit; }, get loaded() { return loaded; }, get sending() { return sending; } };
-  return { trans, el: $("paint"), entered() { if (!E.jget("christmast2026-wide2", 0)) { E.jset("christmast2026-wide2", 1); setTimeout(() => { if (on && !edit) E.toast("Kéo để xem cả khung cảnh, chỗ nào cũng vẽ được"); }, 2600); } $("pGo").classList.remove("new"); E.jset("christmast2026-paint", 1); } };
+  return { trans, el: $("paint"), entered() { if (!E.jget("christmast2026-wide2", 0)) { E.jset("christmast2026-wide2", 1); setTimeout(() => { if (on && !edit) E.toast(shut() ? "Kéo để xem cả khung cảnh mọi người đã vẽ" : "Kéo để xem cả khung cảnh, chỗ nào cũng vẽ được"); }, 2600); } $("pGo").classList.remove("new"); E.jset("christmast2026-paint", 1); } };
 }

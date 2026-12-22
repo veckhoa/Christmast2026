@@ -321,7 +321,7 @@ Tấm bảng cúp trong nhà, top 10 cho từng trò, lưu ở `scores/<trò>/to
 
 Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, điểm cao nhất được gửi lên bảng xếp hạng.
 
-Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=8")` cuối `index.html` để điện thoại tải bản mới.
+Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=9")` cuối `index.html` để điện thoại tải bản mới.
 
 ## Ném tuyết
 
@@ -339,6 +339,10 @@ Web tự chơi 4 bài Giáng sinh cổ đã hết bản quyền bằng tiếng h
 
 File `og.jpg` là ảnh hiện ra khi dán link vào Zalo, Messenger, Facebook. Muốn đổi ảnh thì thay file này, kích thước 1200 x 630.
 
+## Khôi phục tranh người tuyết
+
+Vào bằng link chủ cây, mở người tuyết, bấm **Tranh cũ**: chọn một tấm (web chụp 30 phút một lần), bấm hai lần **Trả tranh về lúc này**. Dùng được cả sau khi tranh đã khoá. Tranh ngay trước khi trả được cất trên máy của bạn và hiện trong danh sách, để đổi ý thì lấy lại.
+
 ## Recap sau Giáng sinh
 
 Từ **ngày 25/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc trên bên trái, và nút lớn ở màn hình đầu). Recap là chuỗi màn hình kiểu story, chạm để qua màn tiếp:
@@ -351,6 +355,8 @@ Từ **ngày 25/12 đến hết tháng 1**, web tự hiện nút **Recap** (góc
 7. Lời cảm ơn kèm pháo hoa, và nút **Lưu ảnh recap** để lưu hoặc chia sẻ ảnh tổng kết.
 
 8. **Timelapse người tuyết:** từ 22/12, cứ 30 phút có người vào vẽ hoặc xem thì web chụp lại tranh một lần (`snaps`), Recap ghép thành phim khoảng 15 giây, có nút lưu video và lưu hình. Chủ cây thấy thêm nút **Xoá khung này**: bấm để dừng ở khung đang chiếu, bấm lần nữa để xoá khung đó.
+9. **Quán quân** từng trò trong nhà Noel và tổng số bóng tuyết.
+10. **Ảnh chung**: cây thông với tên mọi người, có nút lưu để đăng lên nhóm.
 
 **Xem trước ngay:** https://veckhoa.github.io/Christmast2026/?recap (chỉ trang người tuyết: `?recap=ve`)
 
