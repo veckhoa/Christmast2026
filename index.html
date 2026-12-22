@@ -1153,7 +1153,8 @@ async function makeStore() {
           }
         },
         /* the shared snowman: three strings of coloured cells. A save reads the newest string, lays this phone's cells on top and writes it back in one transaction */
-        async loadMan() { const s = await F.getDocs(F.collection(db, "snowman")), tiles = {}; let people = 0; s.forEach(d => { if (d.id === "by") people = (d.data().ids || []).length; else tiles[d.id] = d.data().d; }); return { tiles, people }; },
+        async loadMan() { const s = await F.getDocs(F.collection(db, "snowman")), tiles = {}; let people = 0, mine = false; s.forEach(d => { if (d.id === "by") { const ids = d.data().ids || []; people = ids.length; mine = ids.includes(ME); } else tiles[d.id] = d.data().d; }); return { tiles, people, mine }; },
+        async clearMan() { await F.deleteDoc(F.doc(db, "snowman", "by")); }, /* chủ cây xoá hết tranh thì đếm lại người vẽ từ đầu */
         async saveMan(t, N, cells) {
           const ref = F.doc(db, "snowman", t);
           return F.runTransaction(db, async tx => { const s = await tx.get(ref), a = (s.exists() && s.data().d.length === N ? s.data().d : ".".repeat(N)).split(""); for (const [i, c] of cells) a[i] = c; const d = a.join(""); tx.set(ref, { d, ts: F.serverTimestamp() }); return d; });
@@ -1253,7 +1254,8 @@ async function makeStore() {
       return { pending: false };
     },
     async like(id, on) { list = list.map(w => w.id === id ? { ...w, h: (w.h | 0) + (on ? 1 : -1) } : w); keep(); },
-    async loadMan() { return { tiles: jget(K + "-man", {}), people: jget(K + "-manby", 0) }; },
+    async loadMan() { return { tiles: jget(K + "-man", {}), people: jget(K + "-manby", 0), mine: jget(K + "-manby", 0) > 0 }; },
+    async clearMan() { jset(K + "-manby", 0); },
     async saveMan(t, N, cells) { const m = jget(K + "-man", {}), a = (m[t] || ".".repeat(N)).split(""); for (const [i, c] of cells) a[i] = c; m[t] = a.join(""); jset(K + "-man", m); return m[t]; },
     async joinMan() { jset(K + "-manby", jget(K + "-manby", 0) + 1); },
     async sendScore(g, name, n) { const m = jget(K + "-top", {}); (m[g] = (m[g] || []).filter(x => x.id !== ME)).push({ id: ME, name, n }); jset(K + "-top", m); },
@@ -2360,7 +2362,7 @@ store.subscribe((list, fresh) => {
   }).catch(() => {}); }
 startModeration();
 updateSentUI();
-import("./nha-noel.js?v=4").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
+import("./nha-noel.js?v=5").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
   setName: n => { NAME = n; $("name").value = n; try { localStorage.setItem("noel-name", n); } catch (e) {} },
   busy: () => animating || document.body.dataset.st !== "tree" || !!document.querySelector(".modal.on") || document.body.classList.contains("recapping") || !$("rImgBox").hidden })).catch(e => console.error("nha-noel", e));
 if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); }
