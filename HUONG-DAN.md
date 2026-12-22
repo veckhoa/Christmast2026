@@ -37,9 +37,9 @@ service cloud.firestore {
     }
     match /snowman/{t} {
       allow read: if true;
-      allow create, update: if isOwner() || (manOpen() && t in ['a','b','c','d','e','f','g','h','i']
+      allow create, update: if isOwner() || (manOpen() && t in ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v']
         && request.resource.data.keys().hasOnly(['d','ts']) && request.resource.data.ts == request.time
-        && request.resource.data.d is string && request.resource.data.d.size() == 12800 && request.resource.data.d.matches('^[.a-p]*$'));
+        && request.resource.data.d is string && request.resource.data.d.size() == (t in ['j','k','l','m','n'] ? 25600 : t in ['o','p','q','r'] ? 19200 : t in ['s','t','u','v'] ? 16000 : 12800) && request.resource.data.d.matches('^[.a-p]*$'));
       allow delete: if isOwner();
     }
     match /snowman/by {
@@ -303,7 +303,7 @@ Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 
 
 ## Người tuyết khổng lồ
 
-Ở màn hình cây, vuốt từ trái sang phải (hoặc bấm **◀ Vẽ**). Lúc mới vào chỉ có người tuyết để ngắm (kéo một ngón để nhìn quanh), bấm **✎ Vẽ** mới hiện bảng màu, bấm **✓ Xong** để về chế độ ngắm. Chủ cây có thêm nút đỏ **Xoá hết nét vẽ** (đang chọn một phần thì chỉ xoá phần đó), bấm hai lần để xoá; chưa rời màn hình thì bấm **↶ Khôi phục** được. Người tuyết ban đầu trắng hoàn toàn. Mọi người cùng tô chung một người tuyết: chọn phần để phóng to, chọn màu, vẽ bằng một ngón, phóng to thu nhỏ bằng hai ngón. Nét của người khác hiện ra sau khoảng 20 giây. Sau lưng người tuyết là tấm bảng trắng dài, tô được hết. Tranh nằm ở `snowman/a` đến `i` (9 mảnh); số người vẽ ở `snowman/by`. Đúng 0h ngày 25/12/2026 giờ Việt Nam tranh khoá lại (cả trên web lẫn trong Firestore), mọi người lưu hình được và hình có trong Recap. Xem thử lúc đã khoá: thêm `?chot`. Code nằm trong `nguoi-tuyet.js`; đổi giờ khoá thì sửa cả `CLOSE` trong file đó và `manOpen` trong Rules.
+Ở màn hình cây, vuốt từ trái sang phải (hoặc bấm **◀ Vẽ**). Lúc mới vào chỉ có người tuyết để ngắm (kéo một ngón để nhìn quanh), bấm **✎ Vẽ** mới hiện bảng màu, bấm **✓ Xong** để về chế độ ngắm. Chủ cây có thêm nút đỏ **Xoá hết nét vẽ** (đang chọn một phần thì chỉ xoá phần đó), bấm hai lần để xoá; chưa rời màn hình thì bấm **↶ Khôi phục** được. Người tuyết ban đầu trắng hoàn toàn. Mọi người cùng tô chung một người tuyết: chọn phần để phóng to, chọn màu, vẽ bằng một ngón, phóng to thu nhỏ bằng hai ngón. Nét của người khác hiện ra sau khoảng 20 giây. Sau lưng người tuyết là tấm bảng trắng lớn, xung quanh là trời, trăng, mây, cây, nhà, cỏ, mặt tuyết, chỗ nào cũng tô được. Tranh nằm ở `snowman/a` đến `v` (22 mảnh); số người vẽ ở `snowman/by`. Đúng 0h ngày 25/12/2026 giờ Việt Nam tranh khoá lại (cả trên web lẫn trong Firestore), mọi người lưu hình được và hình có trong Recap. Xem thử lúc đã khoá: thêm `?chot`. Code nằm trong `nguoi-tuyet.js`; đổi giờ khoá thì sửa cả `CLOSE` trong file đó và `manOpen` trong Rules.
 
 ## Bảng xếp hạng
 
@@ -313,7 +313,7 @@ Tấm bảng cúp trong nhà, top 10 cho từng trò, lưu ở `scores/<trò>/to
 
 Ở màn hình cây, vuốt từ phải sang trái (hoặc bấm **Nhà ▶**) để vào ngôi nhà, vuốt ngược lại (hoặc **◀ Cây**) để về. Chạm đồ vật để chơi: lò sưởi (Phá gạch), dãy tất (Hứng quà), sofa (Tuần lộc vượt tuyết), quả cầu tuyết (Đắp người tuyết), cửa sổ (Ném tuyết trúng đích). Kỷ lục lưu trên từng máy, điểm cao nhất được gửi lên bảng xếp hạng.
 
-Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=6")` cuối `index.html` để điện thoại tải bản mới.
+Toàn bộ nằm trong file `nha-noel.js`, nhớ chép theo khi đưa web lên nơi khác. Sửa file này thì tăng số `?v=2` ở dòng `import("./nha-noel.js?v=7")` cuối `index.html` để điện thoại tải bản mới.
 
 ## Ném tuyết
 

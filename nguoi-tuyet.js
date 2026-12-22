@@ -1,22 +1,73 @@
 /* Người tuyết khổng lồ: vuốt sang trái từ cây thông, mọi người cùng tô chung một người tuyết.
-   Tranh là lưới 480 x 240 ô: người tuyết đứng giữa, sau lưng là tấm bảng trắng dài. Chia 9 mảnh 160 x 80 trong Firestore "snowman": a b c ở giữa, d e f bên trái, g h i bên phải. Mỗi máy gộp nét vẽ rồi gửi 6 giây một lần để tiết kiệm lượt ghi. */
-const W = 480, H = 240, SX = 160, TW = 160, TH = 80, TILES = [..."abcdefghi"], N = TW * TH, COL = [1, 0, 2], BOARD = 8, FRAME = 20;
-const cellAt = (t, j) => (t % 3 * TH + (j / TW | 0)) * W + COL[t / 3 | 0] * TW + j % TW, tileOf = i => { const x = i % W, y = i / W | 0; return [COL.indexOf(x / TW | 0) * 3 + (y / TH | 0), y % TH * TW + x % TW]; };
+   Tranh là lưới 800 x 480 ô: người tuyết ở giữa, sau lưng là tấm bảng trắng lớn, xung quanh là trời, trăng, mây, cây, nhà, cỏ và mặt tuyết. Chỗ nào cũng tô được.
+   Tranh chia thành các mảnh (RECTS) trong Firestore "snowman". Mỗi máy gộp nét vẽ rồi gửi 6 giây một lần để tiết kiệm lượt ghi. */
+const W = 800, H = 480, SX = 320, SY = 160, MW = 160, MH = 240; /* SX, SY: góc trên trái của người tuyết */
+const RECTS = []; /* [tên, x, y, rộng, cao]; đổi kích thước thì sửa cả Rules */
+"abc def ghi".split(" ").forEach((g, k) => [...g].forEach((t, y) => RECTS.push([t, [320, 160, 480][k], 160 + y * 80, 160, 80])));
+[..."jklmn"].forEach((t, k) => RECTS.push([t, k * 160, 0, 160, 160]));
+[..."opqr"].forEach((t, k) => RECTS.push([t, k < 2 ? 0 : 640, 160 + k % 2 * 120, 160, 120]));
+[..."stuv"].forEach((t, k) => RECTS.push([t, k * 200, 400, 200, 80]));
+const SIZE = RECTS.map(q => q[3] * q[4]), OWN = new Uint8Array(W * H); RECTS.forEach(([, x, y, w, h], t) => { for (let j = 0; j < h; j++) OWN.fill(t, (y + j) * W + x, (y + j) * W + x + w); });
+const cellAt = (t, j) => { const q = RECTS[t]; return (q[2] + (j / q[3] | 0)) * W + q[1] + j % q[3]; }, tileOf = i => { const t = OWN[i], q = RECTS[t]; return [t, ((i / W | 0) - q[2]) * q[3] + i % W - q[1]]; };
 const PAL = ["#e5323e", "#ff8a2b", "#ffc928", "#fff29a", "#8fdc4a", "#1f8f4a", "#37c9c0", "#4aa3ff", "#2447b8", "#8a4be0", "#ff6fc0", "#ffc9a3", "#8a5426", "#8e98a8", "#23232d", "#ffffff"];
 const NAMES = ["Đỏ", "Cam", "Vàng", "Vàng nhạt", "Xanh non", "Xanh lá", "Xanh ngọc", "Xanh dương", "Xanh đậm", "Tím", "Hồng", "Da", "Nâu", "Xám", "Đen", "Trắng"];
 const CH = "abcdefghijklmnop", rgb = PAL.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
 
-/* ---- hình người tuyết: mỗi ô thuộc phần nào, màu gốc, sáng tối ---- */
-const part = new Uint8Array(W * H), base = new Uint32Array(W * H), lum = new Float32Array(W * H);
-const PARTS = [["Toàn thân", 0, 0, 160, H], ["Mũ", 34, 0, 92, 56], ["Mặt", 42, 38, 76, 66], ["Khăn", 34, 88, 92, 66], ["Thân", 30, 88, 100, 84], ["Bụng", 14, 112, 132, 128], ["Tay trái", 6, 58, 52, 66], ["Tay phải", 102, 58, 52, 66], ["Cả bảng", -160, 0, 480, 236], ["Bảng trái", -160, 2, 206, 214], ["Bảng phải", 114, 2, 206, 214]].map(a => (a[1] += SX, a));
-const ORDER = [0, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7], pid = k => Math.min(k, BOARD), canPart = p => p > 0 && p <= BOARD;
-(() => { /* base chỉ dùng để chia vùng khi đổ màu; người tuyết chưa tô luôn hiện màu trắng, có viền nổi mờ để thấy mắt, mũi, khăn, nút áo */
-  const set = (x, y, p, c, l = 1) => { x = (x | 0) + SX; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; part[i] = p; base[i] = c; lum[i] = l; };
+/* ---- mỗi ô: thuộc phần nào (part), vùng nào khi đổ màu (zone), màu lúc chưa tô (base), sáng tối (lum) ---- */
+const part = new Uint8Array(W * H), zone = new Uint8Array(W * H), base = new Uint32Array(W * H), lum = new Float32Array(W * H).fill(1);
+const BOARD = 8, SKY = 9, THING = 10, LAND = 11, GROUP = { 8: "Bảng", 9: "Trời", 10: "Cây, nhà, đồ vật", 11: "Mặt đất" }; /* 1 đến 7 là các phần của người tuyết */
+const at = (n, x, y, w, h, p) => [n, x + SX, y + SY, w, h, p];
+const PARTS = [at("Người tuyết", 0, 0, MW, MH, 0), at("Mũ", 34, 0, 92, 56, 1), at("Mặt", 42, 38, 76, 66, 2), at("Khăn", 34, 88, 92, 66, 3), at("Thân", 30, 88, 100, 84, 4), at("Bụng", 14, 112, 132, 128, 5), at("Tay trái", 6, 58, 52, 66, 6), at("Tay phải", 102, 58, 52, 66, 7),
+  ["Cả bảng", 112, 86, 576, 300, BOARD], ["Bảng trái", 112, 92, 260, 284, BOARD], ["Bảng phải", 428, 92, 260, 284, BOARD], ["Toàn cảnh", 0, 0, W, H, 0], ["Trời", 230, 0, 340, 150, SKY], ["Bên trái", 0, 170, 200, 260, 0], ["Bên phải", 600, 170, 200, 260, 0], ["Mặt đất", 230, 372, 340, 108, LAND]];
+const ORDER = [0, 11, 8, 9, 10, 12, 13, 14, 15, 1, 2, 3, 4, 5, 6, 7], pid = k => PARTS[k][5];
+
+/* ---- khung cảnh ---- */
+(() => {
+  const S = (x, y, p, z, c, l = 1) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; part[i] = p; zone[i] = z; base[i] = c; lum[i] = l; };
+  const R = (x, y, w, h, p, z, c, l = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) S(x + i, y + j, p, z, c, typeof l === "function" ? l(i / w, j / h) : l); };
+  const O = (cx, cy, rx, ry, p, z, c, l = 1) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 <= 1) S(cx + x, cy + y, p, z, c, typeof l === "function" ? l(x / rx, y / ry) : l); };
+  const q = k => { const v = Math.sin(k * 127.1) * 43758.5; return v - Math.floor(v); }, sin = Math.sin;
+  /* trời: 5 dải lượn sóng, mỗi dải một vùng tô */
+  const SKYC = [0x0d1644, 0x18235c, 0x263574, 0x374a90, 0x5367ae];
+  for (let x = 0; x < W; x++) for (let y = 0; y < 400; y++) { const v = y + sin(x * .016) * 13 + sin(x * .041 + 2) * 6, b = v < 62 ? 0 : v < 124 ? 1 : v < 196 ? 2 : v < 270 ? 3 : 4; S(x, y, SKY, 1 + b, SKYC[b]); }
+  for (let k = 0; k < 190; k++) { const x = q(k) * W | 0, y = q(k + 400) * 300 | 0, i = y * W + x; base[i] = 0xfffbe8; if (k % 6 === 0) for (const d of [1, -1, W, -W]) if (base[i + d] !== undefined && i % W > 1 && i % W < W - 2) base[i + d] = 0xaab6e6; }
+  O(664, 46, 25, 25, SKY, 6, 0xf6f0d2, (x, y) => 1 - Math.max(0, x * .5 + y * .6) * .14); for (const [x, y, a] of [[656, 38, 5], [672, 52, 4], [662, 60, 3]]) O(x, y, a, a, SKY, 7, 0xe2d9b0);
+  let z = 8; for (const [x, y, k] of [[92, 58, 1.1], [286, 34, 1], [470, 62, .8], [560, 26, .7], [742, 118, .9], [36, 140, .8]]) { for (const [dx, dy, a, b] of [[-24, 4, 18, 10], [0, -4, 22, 16], [24, 3, 19, 11], [0, 8, 42, 7]]) O(x + dx * k, y + dy * k, a * k | 0, b * k | 0, SKY, z, 0xc9d3f2, (u, v) => 1 - Math.max(0, v) * .12); z++; }
+  /* núi, rừng xa, đồi tuyết */
+  for (let x = 0; x < W; x++) { const m = 268 + Math.abs(((x + 40) % 190) - 95) * .62 + sin(x * .11) * 3; for (let y = m | 0; y < 400; y++) S(x, y, LAND, 1 + ((x + 40) / 190 | 0), y < m + 20 + sin(x * .5) * 6 ? 0xb9c6ea : 0x5a6cab); }
+  for (let x = 0; x < W; x++) { const t = 344 - (x * 7 % 11) - sin(x * .05) * 6 - (x % 14 < 7 ? x % 14 : 14 - x % 14) * 2.4; for (let y = t | 0; y < 400; y++) S(x, y, THING, 1, 0x2a3a78); }
+  for (let x = 0; x < W; x++) { const a = 372 + sin(x * .021) * 7 + sin(x * .009 + 1) * 6, b = 392 + sin(x * .017 + 2) * 5; for (let y = a | 0; y < H; y++) S(x, y, LAND, y < b ? 10 : y < b + 42 + sin(x * .03) * 6 ? 11 : 12, y < b ? 0xc3d0ec : y < b + 42 + sin(x * .03) * 6 ? 0xe4ecf7 : 0xd3deF1); }
+  /* cây thông: mỗi tầng lá một vùng tô */
+  const pine = (cx, by, h, z0, dark) => {
+    const n = 5, hw = h * .27; R(cx - h * .035, by - h * .1, h * .07, h * .1, THING, z0 + n, 0x6b4020, a => 1.05 - a * .3);
+    for (let t = n - 1; t >= 0; t--) { const y0 = by - h + h * .9 * t / n * .92, th = h * .9 / n * 1.55, w1 = hw * (.36 + .64 * (t + 1) / n); for (let y = 0; y < th; y++) { const w = w1 * (y / th) ** .85; for (let x = -w; x <= w; x++) { const tip = y > th - 4 && ((x + 400) % 7 | 0) < 3; if (tip && y > th - 2) continue; S(cx + x, y0 + y, THING, z0 + t, Math.abs(x) > w - 2.5 && y > th * .45 || y < 5 && !t ? 0xeef4ff : dark ? 0x1d5a41 : 0x2a7a50, 1.06 - Math.max(0, x / (w + 1)) * .22); } } }
+  };
+  pine(92, 396, 150, 20, 1); pine(44, 404, 214, 26); pine(786, 392, 170, 32, 1); pine(690, 392, 128, 38, 1);
+  /* nhà gỗ bên phải */
+  R(706, 318, 78, 82, THING, 44, 0x9a5a34, (a, b) => 1.05 - a * .18 - (b * 82 % 8 < 1 ? .14 : 0)); R(760, 262, 12, 30, THING, 45, 0xa8474a, (a, b) => b * 30 % 6 < 1 ? .85 : 1); R(757, 258, 18, 5, THING, 46, 0xf4f8ff);
+  for (let y = 0; y < 46; y++) { const w = 10 + y * .92; for (let x = -w; x <= w; x++) S(745 + x, 274 + y, THING, y < 13 + sin(x * .4) * 3 ? 47 : 48, y < 13 + sin(x * .4) * 3 ? 0xf4f8ff : 0xb23a3f, 1.03 - (x + w) / w * .06); }
+  R(737, 358, 20, 42, THING, 49, 0x5d3419); O(753, 380, 1, 1, THING, 50, 0xffd84d); for (const x of [713, 763]) { R(x, 340, 16, 18, THING, 51, 0xf4f8ff); R(x + 2, 342, 12, 14, THING, 52, 0xffd86b); R(x + 7, 342, 2, 14, THING, 51, 0xf4f8ff); R(x + 2, 348, 12, 2, THING, 51, 0xf4f8ff); }
+  O(747, 350, 6, 6, THING, 53, 0x2f8f55); O(747, 350, 3, 3, THING, 49, 0x5d3419);
+  for (const [x, y, a] of [[768, 250, 5], [774, 240, 7], [768, 226, 9]]) O(x, y, a, a - 1, SKY, 14, 0xc9d3f2);
+  /* tấm bảng lớn khung gỗ */
+  for (const x of [138, 236, 556, 654]) { R(x, 366, 9, 32, THING, 60, 0x6b4020, a => 1.1 - a * .4); R(x - 6, 394, 21, 5, THING, 61, 0x5a3418); }
+  R(116, 90, 568, 280, THING, 62, 0x8a5426, (a, b) => 1.12 - b * .3 - (b * 280 % 3 < 1 ? .06 : 0)); R(121, 95, 558, 270, BOARD, 1, 0xffffff, .985);
+  /* bụi cây, quà, đá, cỏ, đường mòn trên mặt tuyết */
+  for (let y = 402; y < H; y++) { const c = 746 - (y - 402) * 1.5 + sin(y * .09) * 7, w = 9 + (y - 402) * .2; for (let x = -w; x <= w; x++) S(c + x, y, LAND, 13, 0xb9c4dc); }
+  O(212, 458, 62, 13, LAND, 14, 0x9fd0ee, (x, y) => 1.03 - Math.max(0, y) * .1); R(180, 455, 26, 2, LAND, 14, 0xe9f7ff); R(214, 461, 34, 2, LAND, 14, 0xe9f7ff);
+  z = 70; for (const [x, y, k] of [[150, 424, 1], [300, 426, .8], [574, 428, 1.1], [500, 468, .9], [22, 440, 1.1]]) { for (const [dx, dy, a] of [[-13, 0, 11], [12, 1, 12], [0, -6, 14]]) O(x + dx * k, y + dy * k, a * k | 0, a * k * .85 | 0, THING, z, 0x2f8250, (u, v) => 1.05 - Math.max(0, v + u * .4) * .2); O(x, y - 15 * k, 12 * k | 0, 5 * k | 0, THING, z + 1, 0xf6faff); for (const [dx, dy] of [[-10, 0], [6, 3], [14, -3], [-1, -5]]) O(x + dx * k, y + dy * k, 1, 1, THING, z + 2, 0xe5323e); z += 3; }
+  for (const [x, y, w, h, c, d] of [[616, 408, 30, 26, 0xd23f88, 0xffd84d], [640, 420, 24, 20, 0x2f6fd0, 0xf4f8ff], [262, 412, 24, 22, 0xc8323c, 0xffd84d]]) { R(x, y, w, h, THING, z, c, a => 1.04 - a * .16); R(x + w / 2 - 2, y, 5, h, THING, z + 1, d); R(x - 2, y - 4, w + 4, 6, THING, z + 2, c, a => 1.1 - a * .16); O(x + w / 2 - 5, y - 8, 5, 4, THING, z + 1, d); O(x + w / 2 + 6, y - 8, 5, 4, THING, z + 1, d); z += 3; }
+  for (const [x, y, a] of [[336, 462, 12], [354, 466, 8], [96, 470, 10]]) { O(x, y, a, a * .62 | 0, THING, z, 0x7d879d, (u, v) => 1.05 - Math.max(0, v) * .25); O(x - 1, y - a * .4, a * .7 | 0, a * .25 | 0, THING, z + 1, 0xf6faff); z += 2; }
+  for (let k = 0; k < 46; k++) { const x = 14 + q(k + 40) * 772, y = 412 + q(k + 90) * 62; if (part[(y | 0) * W + (x | 0)] !== LAND || zone[(y | 0) * W + (x | 0)] > 12) continue; const n = 4 + (q(k + 7) * 4 | 0); for (let b = 0; b < n; b++) { const h = 7 + q(k * 9 + b) * 9, l = (b - n / 2) * .32; for (let j = 0; j < h; j++) { S(x + b * 3 + l * j, y - j, THING, z, k % 3 ? 0x4c9a4f : 0x7f8f4a); if (j < h * .6) S(x + b * 3 + 1 + l * j, y - j, THING, z, k % 3 ? 0x3f8646 : 0x6d7c3f); } } z = z < 250 ? z + 1 : 200; }
+  O(SX + 80, SY + 236, 66, 6, LAND, 11, 0xe4ecf7, .84);
+})();
+
+/* ---- người tuyết trắng, có viền nổi mờ để thấy mắt, mũi, khăn, nút áo ---- */
+(() => {
+  const set = (x, y, p, c, l = 1) => { x = (x | 0) + SX; y = (y | 0) + SY; const i = y * W + x; part[i] = p; zone[i] = c; base[i] = 0xf7fbff; lum[i] = l; };
   const ball = (cx, cy, r, p) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = (x * x + y * y) / (r * r); if (d > 1) continue; const l = 1.02 - Math.max(0, (x * .55 + y * .75) / r) * .2 - Math.max(0, d - .82) * .55; set(cx + x, cy + y, p, 1, Math.min(1, l)); } };
   const rect = (x, y, w, h, p, c, l = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, p, c, typeof l === "function" ? l(i / w, j / h) : l); };
   const line = (x0, y0, x1, y1, t, p) => { const n = Math.hypot(x1 - x0, y1 - y0) * 2 | 0; for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; for (let j = 0; j < t; j++) for (let i = 0; i < t; i++) set(x + i - t / 2, y + j - t / 2, p, 2, .97 - j / t * .14); } };
-  for (const x of [-140, -52, 200, 292]) { rect(x, 208, 7, 26, FRAME, 0x6b4020, a => 1.1 - a * .4); rect(x - 5, 230, 17, 4, FRAME, 0x5a3418); }
-  rect(-159, 6, 478, 206, FRAME, 0x8a5426, (a, b) => 1.12 - b * .3 - (b * 206 % 3 < 1 ? .06 : 0)); rect(-155, 10, 470, 198, BOARD, 9, .985); /* bảng trắng khung gỗ */
   line(46, 116, 18, 74, 7, 6); line(26, 86, 10, 82, 5, 6); line(22, 79, 28, 64, 5, 6);
   line(114, 116, 142, 74, 7, 7); line(134, 86, 150, 82, 5, 7); line(138, 79, 132, 64, 5, 7);
   ball(80, 178, 61, 5); ball(80, 122, 47, 4); ball(80, 68, 35, 2);
@@ -27,7 +78,8 @@ const ORDER = [0, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7], pid = k => Math.min(k, BOARD),
   for (let y = 0; y < 14; y += .25) { const w = 32 + Math.sin(y / 13 * 3.1) * 4; for (let x = -w; x <= w; x++) set(80 + x, 93 + y + (1 - (x / w) ** 2) * 6, 3, 6, (Math.abs((x + 90) % 14) < 2 ? .9 : .98) - y / 14 * .08); }
   rect(96, 106, 16, 42, 3, 6, (a, b) => (b * 42 % 11 < 2 ? .9 : .98) - a * .06); for (let i = 0; i < 16; i += 3) rect(96 + i, 148, 2, 5, 3, 6, .92);
   rect(51, 1, 58, 42, 1, 7, a => 1 - a * .13); rect(51, 32, 58, 9, 1, 8, a => .97 - a * .12); rect(37, 42, 86, 8, 1, 7, (a, b) => 1 - a * .12 - b * .08);
-  const e = []; for (let i = W; i < W * H; i++) if (canPart(part[i]) && i % W && (part[i - 1] && (part[i - 1] !== part[i] || base[i - 1] !== base[i]) || part[i - W] && (part[i - W] !== part[i] || base[i - W] !== base[i]))) e.push(i);
+  const plain = i => part[i] === SKY && zone[i] < 6, e = []; /* viền giữa hai vùng; các dải trời thì không viền */
+  for (let i = W; i < W * H; i++) { if (!(i % W)) continue; for (const n of [i - 1, i - W]) if ((part[n] !== part[i] || zone[n] !== zone[i]) && !(plain(n) && plain(i))) { e.push(i); break; } }
   for (let i = 6 * W + 6; i < W * H; i++) if (part[i] === BOARD) { const q = part[i - 5 * W - 5]; if (q && q < BOARD) lum[i] = .9; } /* bóng người tuyết in lên bảng */
   for (const i of e) lum[i] = .76;
 })();
@@ -42,16 +94,16 @@ export function initPaint(E, nav) {
 #pCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transform-origin:50% 45%}
 #pTop{z-index:1;position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 14px) 104px 0 16px;color:#fff;pointer-events:none}
 #pTop h2{margin:0;font-weight:400;font-size:clamp(25px,7vw,40px);line-height:.95;white-space:nowrap;text-shadow:3px 3px 0 #2f4f9a}
-#pTop::before{content:"";position:absolute;z-index:-1;left:6px;top:calc(env(safe-area-inset-top) + 8px);bottom:-6px;width:clamp(152px,46vw,250px);background:rgba(19,29,73,.72)}
+#pTop::before{content:"";position:absolute;z-index:-1;left:6px;top:calc(env(safe-area-inset-top) + 8px);bottom:-6px;width:clamp(160px,49vw,280px);background:rgba(19,29,73,.72)}
 #pTop p{white-space:pre-line;margin:4px 0 0;font-size:18px;line-height:1.05;color:#ffe9a6;text-shadow:2px 2px 0 #1b2a63}
 #pBack{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 16px);padding-left:10px;padding-right:10px}
 #pBar{transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.75,.25,1),visibility 0s .32s;position:absolute;left:0;right:0;bottom:0;padding:9px 10px calc(env(safe-area-inset-bottom) + 10px);background:#f3e6c4;box-shadow:0 -4px 0 #4a2c14;touch-action:manipulation}
 #pBar.up{transform:none;visibility:visible;transition-delay:0s}
-#pView{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;gap:12px;pointer-events:none}
-#pView .btn{pointer-events:auto}
+#pView{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:none}
+#pView .btn{pointer-events:auto;padding-left:13px;padding-right:13px}
 #pDone,#pWipeB{position:absolute;left:14px;padding-left:10px;padding-right:10px}
 #pDone{top:calc(env(safe-area-inset-top) + 16px)}
-#pWipeB{top:calc(env(safe-area-inset-top) + 80px);background:#c8323c;color:#fff8e2}
+#pWipeB{top:calc(env(safe-area-inset-top) + 92px);background:#c8323c;color:#fff8e2}
 #paint [hidden]{display:none}
 #pBar>div{max-width:560px;margin:0 auto}
 #pParts{display:flex;gap:7px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none;touch-action:pan-x}
@@ -81,7 +133,7 @@ body[data-st=tree] #pGo{display:block}
   <canvas id="pCv"></canvas>
   <header id="pTop"><h2>Người tuyết</h2><p id="pSub"></p></header>
   <button class="btn sm" id="pDone" type="button" hidden>✓ Xong</button><button class="btn sm" id="pWipeB" type="button" hidden>Xoá hết nét vẽ</button>
-  <div id="pView"><button class="btn ghost" id="pSave" type="button">Lưu hình</button><button class="btn" id="pDraw" type="button">✎ Vẽ</button></div><button class="btn sm" id="pBack" type="button" aria-label="Về cây thông">Cây ▶</button>
+  <div id="pView"><button class="btn ghost" id="pSave" type="button">Lưu hình</button><button class="btn ghost" id="pFar" type="button">Toàn cảnh</button><button class="btn" id="pDraw" type="button">✎ Vẽ</button></div><button class="btn sm" id="pBack" type="button" aria-label="Về cây thông">Cây ▶</button>
   <div id="pBar"><div id="pParts" role="group" aria-label="Chọn phần để tô"></div>
     <div id="pTools" role="group" aria-label="Dụng cụ"><button type="button" data-t="brush">Cọ</button><button type="button" id="pSize" aria-label="Cỡ cọ">Cỡ<i></i></button><button type="button" data-t="fill">Đổ màu</button><button type="button" data-t="erase">Tẩy</button><button type="button" id="pUndo" aria-label="Hoàn tác">↶</button></div>
     <div id="pPal" role="group" aria-label="Màu"></div><div id="pShut" hidden>★ Người tuyết đã chốt lúc 0h ngày 25/12 ★<br>Cảm ơn mọi người! Bấm Lưu hình để giữ làm kỷ niệm.</div></div>
@@ -90,29 +142,30 @@ body[data-st=tree] #pGo{display:block}
 
   /* ================= DỮ LIỆU ================= */
   const art = new Uint8Array(W * H); /* 0 = chưa tô, 1..16 = màu */
-  const wait = new Map(E.jget("christmast2026-strokes2", [])); let sending = null, people = 0, joined = false, loaded = false, lastLoad = 0, pollT = 0, back = 6000, lastSend = 0;
-  const cv = mk(W, H), cx = cv.getContext("2d"), img = cx.createImageData(W, H), px = img.data; let dirty = true;
+  const wait = new Map(E.jget("christmast2026-strokes3", [])); let sending = null, people = 0, joined = false, loaded = false, lastLoad = 0, pollT = 0, back = 6000, lastSend = 0;
+  const cv = mk(W, H), cx = cv.getContext("2d"), img = cx.createImageData(W, H), px = img.data; let dx0 = 0, dy0 = 0, dx1 = W - 1, dy1 = H - 1, dirty = true;
+  const flush = () => { if (!dirty) return; cx.putImageData(img, 0, 0, dx0, dy0, dx1 - dx0 + 1, dy1 - dy0 + 1); dirty = false; dx0 = W; dy0 = H; dx1 = dy1 = -1; }; /* chỉ vẽ lại vùng vừa đổi */
   function tone(i) {
     const o = i * 4; if (!part[i]) { px[o + 3] = 0; return; }
     const a = art[i], l = lum[i]; let r, g, b;
-    if (a) [r, g, b] = rgb[a - 1]; else if (part[i] === FRAME) { const c = base[i]; r = c >> 16; g = c >> 8 & 255; b = c & 255; } else if (part[i] === BOARD) r = g = b = 255; else { r = 247; g = 251; b = 255; }
+    if (a) [r, g, b] = rgb[a - 1]; else { const c = base[i]; r = c >> 16; g = c >> 8 & 255; b = c & 255; }
     const k = l; px[o] = Math.min(255, r * k); px[o + 1] = Math.min(255, g * k); px[o + 2] = Math.min(255, b * Math.min(1.2, k + (k < 1 ? .05 : 0))); px[o + 3] = 255;
   }
-  const put = (i, v) => { if (art[i] !== v) { art[i] = v; tone(i); dirty = true; } };
+  const put = (i, v) => { if (art[i] !== v) { art[i] = v; tone(i); const x = i % W, y = i / W | 0; if (x < dx0) dx0 = x; if (x > dx1) dx1 = x; if (y < dy0) dy0 = y; if (y > dy1) dy1 = y; dirty = true; } };
   for (let i = 0; i < W * H; i++) tone(i);
-  const take = (t, d) => { if (typeof d !== "string" || d.length !== N) return; for (let j = 0; j < N; j++) { const i = cellAt(t, j); if (!canPart(part[i])) continue; const v = wait.has(i) ? wait.get(i) : sending && sending.has(i) ? sending.get(i) : CH.indexOf(d[j]) + 1; put(i, v); } };
-  for (const [i, v] of wait) if (canPart(part[i])) put(i, v); else wait.delete(i);
+  const take = (t, d) => { if (typeof d !== "string" || d.length !== SIZE[t]) return; for (let j = 0; j < SIZE[t]; j++) { const i = cellAt(t, j); const v = wait.has(i) ? wait.get(i) : sending && sending.has(i) ? sending.get(i) : CH.indexOf(d[j]) + 1; put(i, v); } };
+  for (const [i, v] of wait) put(i, v);
   let seenTs = 0;
   async function load(full) {
-    lastLoad = Date.now(); const all = full || !loaded, m = await store.loadMan(all ? 0 : seenTs); TILES.forEach((t, k) => { if (m.tiles[t] || all) take(k, m.tiles[t] || ".".repeat(N)); }); /* lần sau chỉ tải mảnh vừa đổi, đỡ tốn lượt đọc */
+    lastLoad = Date.now(); const all = full || !loaded, m = await store.loadMan(all ? 0 : seenTs); RECTS.forEach(([t], k) => { if (m.tiles[t] || all) take(k, m.tiles[t] || ".".repeat(SIZE[k])); }); /* lần sau chỉ tải mảnh vừa đổi, đỡ tốn lượt đọc */
     seenTs = Math.max(seenTs, m.ts || 0); if (all) { people = m.people; joined = m.mine; } loaded = true; sub();
   }
-  const keep = () => E.jset("christmast2026-strokes2", [...(sending || []), ...wait].slice(-40000));
+  const keep = () => E.jset("christmast2026-strokes3", [...(sending || []), ...wait].slice(-40000));
   async function send(force) {
     if (sending || !wait.size || shut() && force !== true) return false; lastSend = Date.now(); sending = new Map(wait); wait.clear(); keep();
     try {
-      const by = TILES.map(() => []); for (const [i, v] of sending) { const [t, j] = tileOf(i); by[t].push([j, v ? CH[v - 1] : "."]); }
-      for (let t = 0; t < by.length; t++) { if (!by[t].length) continue; const d = await store.saveMan(TILES[t], N, by[t]); for (const [j] of by[t]) sending.delete(cellAt(t, j)); take(t, d); }
+      const by = RECTS.map(() => []); for (const [i, v] of sending) { const [t, j] = tileOf(i); by[t].push([j, v ? CH[v - 1] : "."]); }
+      for (let t = 0; t < by.length; t++) { if (!by[t].length) continue; const d = await store.saveMan(RECTS[t][0], SIZE[t], by[t]); for (const [j] of by[t]) sending.delete(cellAt(t, j)); take(t, d); }
       if (!joined && force !== true) { await store.joinMan(); joined = true; people++; sub(); }
       sending = null; back = 6000; keep(); return true;
     } catch (e) {
@@ -126,56 +179,51 @@ body[data-st=tree] #pGo{display:block}
   function sub() { $("pSub").textContent = shut() ? `${people ? people + " người đã cùng vẽ" : "Đã chốt"}` : `Tô tới 0h 25/12${people ? `\n${people} người vẽ` : ""}`; $("pBar").classList.toggle("shut", shut()); $("pShut").hidden = !shut(); chrome(); }
 
   /* ================= MÀN HÌNH ================= */
-  const pc = $("pCv"), X = pc.getContext("2d"); let vw = 0, vh = 0, dpr = 1, on = false, raf = 0, bg = null, barH = 60, topH = 60, mb = 60, mt = 60, fitT = 60, edit = false, rate = 9;
-  const cam = { x: SX + 80, y: H / 2, z: 1 }, want = { x: SX + 80, y: H / 2, z: 1 }; let fitZ = 1, sel = 0, gliding = false;
+  const pc = $("pCv"), X = pc.getContext("2d"); let vw = 0, vh = 0, dpr = 1, on = false, raf = 0, barH = 60, topH = 60, mb = 60, mt = 60, fitT = 60, far = false, edit = false, rate = 9;
+  const cam = { x: SX + 80, y: SY + 120, z: 1 }, want = { x: SX + 80, y: SY + 120, z: 1 }; let fitZ = 1, sel = 0, gliding = false;
   const FL = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), v: .02 + Math.random() * .04, s: 2 + (Math.random() * 3 | 0) }));
   const VIEWB = 60; /* chừa chỗ cho hai nút khi chỉ ngắm */
-  function room() { barH = edit || shut() ? $("pBar").offsetHeight || 190 : VIEWB; topH = edit ? 14 : 60; fitZ = Math.min(vw / (edit ? 144 : 138), (vh - barH - topH - 2) / H); topH = fitT = vh - barH - 2 - H * fitZ; /* chân luôn chạm đất */ }
+  function room() { barH = edit || shut() ? $("pBar").offsetHeight || 190 : VIEWB; topH = edit ? 14 : 60; fitZ = Math.min(vw / (edit ? 144 : 138), (vh - barH - topH - 2) / MH); topH = fitT = vh - barH - 2 - MH * fitZ; /* chân luôn chạm đất */ }
   function size() {
-    vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); pc.width = vw * dpr; pc.height = vh * dpr; room(); bg = night(Math.ceil(vw / 4), Math.ceil(vh / 4)); aim(sel, true);
+    vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); pc.width = vw * dpr; pc.height = vh * dpr; room(); aim(far ? 11 : sel, true);
   }
   function chrome() { const s = shut(); $("pBar").classList.toggle("up", edit || s); $("pDraw").hidden = s; $("pView").hidden = edit; $("pDone").hidden = !edit; $("pTop").hidden = edit; if (s) $("pView").style.bottom = $("pBar").offsetHeight + 16 + "px"; wipeLabel(); }
-  function setEdit(v) { if (edit === v) return; edit = v; sel = 0; paintTools(); chrome(); room(); aim(0); if (!v) send(); }
-  function night(w, h, hz = Math.min(h - 6, (vh - VIEWB) / 4 - 9)) {
-    const c = mk(w, h), b = c.getContext("2d"), g = b.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#0c1440"); g.addColorStop(.62, "#3a4c96"); g.addColorStop(1, "#7f92d0"); b.fillStyle = g; b.fillRect(0, 0, w, h);
-    const q = k => { const v = Math.sin(k * 127.1) * 43758.5; return v - Math.floor(v); }; b.fillStyle = "#fffbe8"; for (let i = 0; i < 70; i++) { b.globalAlpha = .3 + q(i + 300) * .7; b.fillRect(q(i) * w | 0, q(i + 90) * h * .6 | 0, 1, 1); } b.globalAlpha = 1;
-    disc(b, w * .84 | 0, h * .2 | 0, 6, "#f3efd6");
-    for (let x = 0; x < w; x++) { const y = Math.round(hz + Math.sin(x * .07) * 3 + Math.sin(x * .023) * 4), t = Math.round(hz - 9 - (x * 7 % 11) - Math.sin(x * .05) * 4); b.fillStyle = "#2c3a7a"; b.fillRect(x, t, 1, h); b.fillStyle = "#e4ecf7"; b.fillRect(x, y, 1, h); b.fillStyle = "#fff"; b.fillRect(x, y, 1, 1); }
-    return c;
-  }
+  function farLabel() { $("pFar").textContent = far ? "Lại gần" : "Toàn cảnh"; }
+  $("pFar").addEventListener("click", () => { far = !far; farLabel(); aim(far ? 11 : 0); });
+  function setEdit(v) { if (edit === v) return; edit = v; sel = 0; far = false; farLabel(); paintTools(); chrome(); room(); aim(0); if (!v) send(); }
   const mid = () => [vw / 2, mt + (vh - mb - mt) / 2];
   function aim(k, now) { /* glide the camera to one part */
-    const [, x, y, w, h] = PARTS[k]; want.z = k ? Math.min((vw - 24) / w, (vh - barH - 34) / h) : fitZ; want.x = x + w / 2; want.y = y + h / 2; topH = k ? 14 : fitT; rate = 9; if (now || calm) { Object.assign(cam, want); mb = barH; mt = topH; gliding = false; } else gliding = true;
+    const [, x, y, w, h] = PARTS[k]; want.z = k === 11 ? Math.min(vw / W, (vh - barH) / H) : k ? Math.max(Math.min((vw - 24) / w, (vh - barH - 34) / h), k === 8 ? 0 : (vh - barH) / H) : fitZ; want.x = x + w / 2; want.y = y + h / 2; topH = k ? 14 : fitT; if (k) inside(want, topH, barH); rate = 9; if (now || calm) { Object.assign(cam, want); mb = barH; mt = topH; gliding = false; } else gliding = true;
   }
   const lowZ = () => Math.min(fitZ * .8, vw / (W + 8));
-  const hold = () => { cam.z = clamp(cam.z, lowZ(), 22); cam.x = clamp(cam.x, 0, W); cam.y = clamp(cam.y, 0, H); };
+  function inside(c, t, b) { const hw = vw / 2 / c.z, my = t + (vh - b - t) / 2, up = my / c.z, dn = (vh - b - my) / c.z; c.x = hw * 2 < W ? clamp(c.x, hw, W - hw) : W / 2; c.y = up + dn < H ? clamp(c.y, up, H - dn) : H / 2 + (up - dn) / 2; }
+  const hold = () => { cam.z = clamp(cam.z, lowZ(), 22); inside(cam, mt, mb); }; /* không kéo ra ngoài khung cảnh */
   function frame(now) {
     if (!on) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.l || now)) / 1000); frame.l = now;
     if (gliding) { const k = 1 - Math.exp(-dt * rate); mb += (barH - mb) * k; mt += (topH - mt) * k; cam.x += (want.x - cam.x) * k; cam.y += (want.y - cam.y) * k; cam.z += (want.z - cam.z) * k; if (Math.abs(want.z - cam.z) < .01 && Math.abs(want.x - cam.x) + Math.abs(want.y - cam.y) < .1) { Object.assign(cam, want); mb = barH; mt = topH; gliding = false; } }
-    if (dirty) { cx.putImageData(img, 0, 0); dirty = false; }
-    const [mx, my] = mid(), z = cam.z; X.setTransform(dpr, 0, 0, dpr, 0, 0); X.imageSmoothingEnabled = false; X.globalAlpha = 1; const ox = mx - cam.x * z, oy = my - cam.y * z, gy = clamp(oy + H * z - (vh - VIEWB - 2), -vh * .75, 150); /* mặt đất đi theo chân người tuyết */
-    X.fillStyle = "#0c1440"; X.fillRect(0, 0, vw, vh); X.drawImage(bg, 0, gy, vw, vh); if (gy < 0) { X.fillStyle = "#e4ecf7"; X.fillRect(0, vh + gy - 1, vw, 1 - gy); }
-    X.globalAlpha = .25; X.fillStyle = "#1b2a63"; X.beginPath(); X.ellipse(ox + (SX + 80) * z, oy + 236 * z, 64 * z, 5 * z, 0, 0, 7); X.fill(); X.globalAlpha = 1;
+    flush();
+    const [mx, my] = mid(), z = cam.z; X.setTransform(dpr, 0, 0, dpr, 0, 0); X.imageSmoothingEnabled = false; X.globalAlpha = 1; const ox = mx - cam.x * z, oy = my - cam.y * z;
+    if (ox > 0 || oy > 0 || ox + W * z < vw || oy + H * z < vh) { X.fillStyle = "#0d1644"; X.fillRect(0, 0, vw, vh); X.fillStyle = "#d3def1"; X.fillRect(0, oy + H * z - 1, vw, vh); }
     X.drawImage(cv, ox, oy, W * z, H * z);
-    if (sel && !shut()) { X.globalAlpha = .5; X.drawImage(dim[sel] || (dim[sel] = veil(sel)), ox, oy, W * z, H * z); X.globalAlpha = 1; }
+    if (pid(sel) && !shut()) { X.globalAlpha = .5; X.drawImage(dim[pid(sel)] || (dim[pid(sel)] = veil(pid(sel))), ox, oy, W * z, H * z); X.globalAlpha = 1; }
     X.fillStyle = "#fff"; for (const f of FL) { f.y = (f.y + f.v * dt) % 1; X.globalAlpha = .75; X.fillRect((f.x * vw + Math.sin(now * .0006 + f.s * 9) * 14) | 0, f.y * (vh - barH) | 0, f.s, f.s); } X.globalAlpha = 1;
   }
   const dim = {}; /* everything outside the chosen part is dimmed */
-  function veil(k) { const c = mk(W, H), q = c.getContext("2d"), d = q.createImageData(W, H); for (let i = 0; i < W * H; i++) if (part[i] && part[i] !== pid(k)) { d.data[i * 4] = 19; d.data[i * 4 + 1] = 29; d.data[i * 4 + 2] = 73; d.data[i * 4 + 3] = 255; } q.putImageData(d, 0, 0); return c; }
+  function veil(k) { const c = mk(W, H), q = c.getContext("2d"), d = q.createImageData(W, H); for (let i = 0; i < W * H; i++) if (part[i] !== k) { d.data[i * 4] = 19; d.data[i * 4 + 1] = 29; d.data[i * 4 + 2] = 73; d.data[i * 4 + 3] = 255; } q.putImageData(d, 0, 0); return c; }
   const cell = e => { const [mx, my] = mid(); return [(e.clientX - mx) / cam.z + cam.x, (e.clientY - my) / cam.z + cam.y]; };
 
   /* ================= VẼ ================= */
   let tool = "brush", color = 1, sz = 1, stroke = null; const RAD = [.5, 2, 4.4], undo = [];
-  const can = i => canPart(part[i]) && (!sel || part[i] === pid(sel));
+  const can = i => !pid(sel) || part[i] === pid(sel);
   function mark(i, v) { if (!can(i) || art[i] === v) return; if (!stroke.has(i)) stroke.set(i, art[i]); put(i, v); }
   function dab(x, y) { const r = RAD[sz], v = tool === "erase" ? 0 : color; for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (i >= 0 && j >= 0 && i < W && j < H && (sz === 0 ? i === Math.floor(x) && j === Math.floor(y) : (i + .5 - x) ** 2 + (j + .5 - y) ** 2 <= r * r)) mark(j * W + i, v); }
   function fill(x, y) { /* spreads over the touching area of the same colour inside one part */
-    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const s = y * W + x; if (!can(s)) return; const p = part[s], a = art[s], c0 = base[s], q = [s]; if (a === color) return; const seen = new Uint8Array(W * H); seen[s] = 1;
-    while (q.length) { const i = q.pop(); mark(i, color); const cx0 = i % W; for (const n of [cx0 ? i - 1 : -1, cx0 < W - 1 ? i + 1 : -1, i - W, i + W]) if (n >= 0 && n < W * H && !seen[n] && part[n] === p && art[n] === a && (a || base[n] === c0)) { seen[n] = 1; q.push(n); } }
+    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const s = y * W + x; if (!can(s)) return; const p = part[s], a = art[s], c0 = zone[s], q = [s]; if (a === color) return; const seen = new Uint8Array(W * H); seen[s] = 1;
+    while (q.length) { const i = q.pop(); mark(i, color); const cx0 = i % W; for (const n of [cx0 ? i - 1 : -1, cx0 < W - 1 ? i + 1 : -1, i - W, i + W]) if (n >= 0 && n < W * H && !seen[n] && part[n] === p && art[n] === a && (a || zone[n] === c0)) { seen[n] = 1; q.push(n); } }
   }
   function done() {
     if (!stroke) return; const s = stroke; stroke = null; if (!s.size) return; const ch = [...s].map(([i, o]) => [i, o, art[i]]);
-    for (const [i, , v] of ch) wait.set(i, v); undo.push(ch); if (undo.length > 20) undo.shift(); paintTools(); keep();
+    for (const [i, , v] of ch) wait.set(i, v); undo.push(ch); while (undo.length > 20 || undo.length > 1 && undo.reduce((n, u) => n + u.length, 0) > 300000) undo.shift(); paintTools(); keep();
   }
   function cancel() { if (!stroke) return; for (const [i, o] of stroke) put(i, o); stroke = null; }
   const pts = new Map(); let pinch = null, last = null, t0 = 0;
@@ -200,7 +248,7 @@ body[data-st=tree] #pGo{display:block}
   pc.addEventListener("wheel", e => { e.preventDefault(); const p = cell(e), [mx, my] = mid(); gliding = false; cam.z = clamp(cam.z * Math.exp(-e.deltaY * .0016), lowZ(), 22); cam.x = p[0] - (e.clientX - mx) / cam.z; cam.y = p[1] - (e.clientY - my) / cam.z; hold(); }, { passive: false });
 
   /* ================= THANH DỤNG CỤ ================= */
-  $("pParts").innerHTML = ORDER.map(k => `<button type="button" data-k="${k}">${k ? PARTS[k][0] : "Tất cả"}</button>`).join("");
+  $("pParts").innerHTML = ORDER.map(k => `<button type="button" data-k="${k}">${PARTS[k][0]}</button>`).join("");
   $("pPal").innerHTML = PAL.map((c, k) => `<button type="button" data-c="${k + 1}" style="--k:${c}" aria-label="${NAMES[k]}"></button>`).join("");
   function paintTools() {
     document.querySelectorAll("#pParts button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.k === sel)); document.querySelectorAll("#pTools [data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tool));
@@ -211,9 +259,9 @@ body[data-st=tree] #pGo{display:block}
   $("pPal").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; color = +b.dataset.c; if (tool === "erase") tool = "brush"; paintTools(); });
   /* chủ cây: xoá hết nét vẽ, hoặc chỉ phần đang chọn; còn ở màn hình này thì khôi phục được */
   let undoWipe = null, sure = 0;
-  function wipeLabel() { const b = $("pWipeB"); clearTimeout(sure); sure = 0; b.disabled = false; b.hidden = !E.owner(); b.textContent = undoWipe ? "↶ Khôi phục" : edit && sel ? `Xoá nét: ${sel >= BOARD ? "Bảng" : PARTS[sel][0]}` : "Xoá hết nét vẽ"; }
+  function wipeLabel() { const b = $("pWipeB"); clearTimeout(sure); sure = 0; b.disabled = false; b.hidden = !E.owner(); b.textContent = undoWipe ? "↶ Khôi phục" : edit && pid(sel) ? `Xoá nét: ${GROUP[pid(sel)] || PARTS[sel][0]}` : "Xoá hết nét vẽ"; }
   $("pWipeB").addEventListener("click", async () => {
-    const b = $("pWipeB"), k = edit ? sel : 0;
+    const b = $("pWipeB"), k = edit && pid(sel) ? sel : 0;
     if (!undoWipe && !sure) { b.textContent = "Bấm lần nữa để xoá"; sure = setTimeout(wipeLabel, 3500); return; }
     clearTimeout(sure); b.disabled = true; let ok = false; const back0 = undoWipe;
     try {
@@ -223,20 +271,20 @@ body[data-st=tree] #pGo{display:block}
       else { const ch = []; for (let i = 0; i < W * H; i++) if (art[i] && (!k || part[i] === pid(k))) ch.push([i, art[i]]); if (!ch.length) { E.toast("Chưa có nét vẽ nào để xoá"); wipeLabel(); return; } for (const [i] of ch) { put(i, 0); wait.set(i, 0); } undoWipe = ch; undo.length = 0; paintTools(); }
       ok = await send(true); if (ok && !back0 && !k) { await store.clearMan(); people = 0; joined = false; sub(); }
     } catch (e) { ok = false; console.warn("snowman", e.code || e); }
-    wipeLabel(); E.toast(!ok ? "Chưa lưu được, web sẽ tự thử lại" : back0 ? "Đã khôi phục nét vẽ" : k ? `Đã xoá nét vẽ ở ${k >= BOARD ? "bảng" : PARTS[k][0].toLowerCase()}` : "Đã xoá hết nét vẽ");
+    wipeLabel(); E.toast(!ok ? "Chưa lưu được, web sẽ tự thử lại" : back0 ? "Đã khôi phục nét vẽ" : k ? `Đã xoá nét vẽ ở ${(GROUP[pid(k)] || PARTS[k][0]).toLowerCase()}` : "Đã xoá hết nét vẽ");
   });
   $("pDraw").addEventListener("click", () => { if (!loaded) { E.toast("Đang tải người tuyết, chờ chút nhé"); return; } setEdit(true); if (!E.jget("christmast2026-two", 0)) { E.jset("christmast2026-two", 1); E.toast("Hai ngón: di chuyển, phóng to"); } }); $("pDone").addEventListener("click", () => { done(); setEdit(false); });
   paintTools(); sub();
 
   /* ================= LƯU HÌNH ================= */
-  function picture(w = 1080, h = 1920, wide) { /* wide: cả tấm bảng, nằm ngang; không thì cận cảnh người tuyết */
-    if (dirty) { cx.putImageData(img, 0, 0); dirty = false; } const gy = wide ? .9 : .87, n = night(w / 6 | 0, h / 6 | 0, h / 6 * (gy - .035));
-    const c = mk(w, h), x = c.getContext("2d"), z = wide ? w * .98 / W : Math.floor(Math.min(w * .93 / TW, h * .72 / H) * 2) / 2, ox = w / 2 - (SX + 80) * z, oy = h * gy - H * z; x.imageSmoothingEnabled = false; x.drawImage(n, 0, 0, w, h);
-    x.globalAlpha = .25; x.fillStyle = "#1b2a63"; x.beginPath(); x.ellipse(w / 2, oy + 236 * z, 64 * z, 5 * z, 0, 0, 7); x.fill(); x.globalAlpha = 1; x.drawImage(cv, ox, oy, W * z, H * z);
+  function picture(w, h, wide) { /* wide: toàn cảnh nằm ngang; không thì cận cảnh người tuyết. Chữ nằm trên hai dải riêng để không che tranh */
+    flush(); const top = wide ? 150 : 158, bot = wide ? 84 : 78, c = mk(w, h), x = c.getContext("2d"), ah = h - top - bot, z = wide ? Math.max(w / W, ah / H) : ah * .8 / MH; x.imageSmoothingEnabled = false;
+    x.save(); x.beginPath(); x.rect(0, top, w, ah); x.clip(); x.drawImage(cv, w / 2 - (wide ? W / 2 : SX + 80) * z, wide ? top : top + ah * .9 - (SY + MH) * z, W * z, H * z); x.restore();
+    x.fillStyle = "#131d49"; x.fillRect(0, 0, w, top); x.fillRect(0, h - bot, w, bot); x.fillStyle = "#f3e6c4"; x.fillRect(0, top - 5, w, 5); x.fillRect(0, h - bot, w, 5);
     x.textAlign = "center"; x.textBaseline = "top"; const T = (t, y, s, k, q) => { x.font = `${s}px "VT323", monospace`; if (q) { x.fillStyle = q; x.fillText(t, w / 2 + s / 13, y + s / 13); } x.fillStyle = k; x.fillText(t, w / 2, y); };
-    const u = Math.min(w / 1080, h / (wide ? 1240 : 1650)), y0 = h * .03; T("CHRISTMAST2026", y0, 84 * u | 0, "#ffe9a6", "#c8323c"); T("Người tuyết của chúng ta", y0 + 82 * u, 58 * u | 0, "#ffffff", "#2f4f9a"); T(people > 1 ? `${people} người đã cùng vẽ` : "Cùng nhau vẽ", h * (wide ? .935 : .92), 54 * u | 0, "#a8222c"); return c;
+    T("CHRISTMAST2026", 10, 80, "#ffe9a6", "#c8323c"); T("Người tuyết của chúng ta", 84, 54, "#ffffff", "#2f4f9a"); T(people > 1 ? `${people} người đã cùng vẽ` : "Cùng nhau vẽ", h - bot + 14, 52, "#ffe9a6"); return c;
   }
-  const wideArt = () => picture(1960, 1300, true);
+  const wideArt = () => picture(1920, 1386, true);
   $("pSave").addEventListener("click", async () => { const b = $("pSave"); b.disabled = true; try { if (!loaded) await load(); await document.fonts.load('60px "VT323"', "Người tuyết").catch(() => {}); await E.showImage(wideArt(), "Christmast2026-nguoi-tuyet", "Người tuyết Christmast2026"); } catch (e) { E.toast("Chưa tạo được hình, thử lại nhé"); } b.disabled = false; });
 
   /* ================= CHUYỂN CẢNH =================
@@ -257,12 +305,12 @@ body[data-st=tree] #pGo{display:block}
     const seen = q >= .5; $("paint").classList.toggle("see", seen); if (seen && !on) enter(); if (!seen && on) leave();
     pc.style.transform = seen && b < 1 ? `scale(${1.5 - ease(b) * .5})` : ""; $("pTop").style.opacity = $("pBack").style.opacity = $("pView").style.opacity = $("pWipeB").style.opacity = b < 1 ? b * b : "";
   }
-  function enter() { on = true; sel = 0; edit = false; undoWipe = null; paintTools(); sub(); size(); if (!calm) { cam.z = want.z * 1.7; cam.y = 192; rate = 2.4; gliding = true; } /* ngước nhìn từ chân lên mũ */ frame.l = 0; raf = requestAnimationFrame(frame); if (!loaded || Date.now() - lastLoad > 8000) load(true).catch(e => { console.warn("snowman", e.code || e); E.toast("Chưa tải được người tuyết"); }); }
+  function enter() { on = true; sel = 0; edit = far = false; farLabel(); undoWipe = null; paintTools(); sub(); size(); if (!calm) { cam.z = want.z * 1.7; cam.y = SY + 192; rate = 2.4; gliding = true; } /* ngước nhìn từ chân lên mũ */ frame.l = 0; raf = requestAnimationFrame(frame); if (!loaded || Date.now() - lastLoad > 8000) load(Date.now() - lastLoad > 120000).catch(e => { console.warn("snowman", e.code || e); E.toast("Chưa tải được người tuyết"); }); }
   function leave() { on = false; edit = false; cancelAnimationFrame(raf); cancel(); pts.clear(); pinch = null; send(); }
   let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (on) size(); }, 200); });
   $("pGo").addEventListener("click", () => { if (!E.busy()) nav.go(-1); }); $("pBack").addEventListener("click", () => nav.go(0));
   if (!E.jget("christmast2026-paint", 0)) $("pGo").classList.add("new");
   E.HOME.snowman = async () => { if (!loaded || !shut()) await load(); return { url: picture(900, 1100).toDataURL("image/jpeg", .9), wide: wideArt(), people, painted: art.some(v => v) }; };
-  window.__man = { art, part, wait, cam, send, load, setEdit, get edit() { return edit; }, get loaded() { return loaded; }, get sending() { return sending; } };
-  return { trans, el: $("paint"), entered() { if (!E.jget("christmast2026-wide", 0)) { E.jset("christmast2026-wide", 1); setTimeout(() => { if (on && !edit) E.toast("Kéo sang hai bên để xem cả tấm bảng"); }, 2600); } $("pGo").classList.remove("new"); E.jset("christmast2026-paint", 1); } };
+  window.__man = { art, part, zone, wait, cam, send, load, setEdit, get edit() { return edit; }, get loaded() { return loaded; }, get sending() { return sending; } };
+  return { trans, el: $("paint"), entered() { if (!E.jget("christmast2026-wide2", 0)) { E.jset("christmast2026-wide2", 1); setTimeout(() => { if (on && !edit) E.toast("Kéo để xem cả khung cảnh, chỗ nào cũng vẽ được"); }, 2600); } $("pGo").classList.remove("new"); E.jset("christmast2026-paint", 1); } };
 }
