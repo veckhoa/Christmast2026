@@ -1,6 +1,6 @@
 /* Ngôi nhà Noel: vuốt sang phải từ cây thông, chạm đồ vật phát sáng để chơi 5 trò.
    File này được index.html tải sau khi cây đã hiện, nên không làm chậm lúc mở web. */
-import { initPaint } from "./nguoi-tuyet.js?v=6";
+import { initPaint } from "./nguoi-tuyet.js?v=7";
 export function init(E) {
   const { $, G, mk, shade, disc, chime, busy, HOME } = E;
   const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

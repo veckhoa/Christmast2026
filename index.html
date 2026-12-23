@@ -381,7 +381,7 @@ body.recapping #fx{z-index:61}
 .rcin p{margin:0 0 22px;font-size:22px;line-height:1.15;color:#fff}
 .rcin b{display:block;font-weight:400;font-size:26px}
 @keyframes rcred{from{transform:translateY(58vh)}to{transform:translateY(-100%)}}
-#rTl{width:auto;height:auto;max-width:88%;max-height:62vh;max-height:62svh;box-shadow:0 0 0 4px #f3e6c4,0 0 0 8px #4a2c14;background:#131d49}
+#rTl{width:auto;height:auto;max-width:min(calc(100vw - 20px),calc(62svh * 1.3));max-height:62vh;max-height:62svh;box-shadow:0 0 0 4px #f3e6c4,0 0 0 8px #4a2c14;background:#131d49}
 .rwins{width:min(88vw,380px);display:grid;gap:8px}
 .rwin{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;text-align:left;background:rgba(19,29,73,.85);box-shadow:0 0 0 3px #f3e6c4;padding:7px 12px}
 .rwin small{grid-column:1/-1;font-size:19px;color:#8fd3ff}.rwin b{font-weight:400;font-size:27px;line-height:1.05;color:#ffd84d;overflow-wrap:anywhere}.rwin i{font-style:normal;font-size:22px;color:#fff;white-space:nowrap}
@@ -2160,7 +2160,7 @@ function openRecap() {
     }
   }
   if (HOME.games) sl.push([`<p class="rk">Quán quân trong ngôi nhà Noel</p><div class="rwins" id="rWins">${HOME.games().map(g => `<div class="rwin" data-g="${g.id}"><small>${esc(g.name)}</small><b>...</b><i></i></div>`).join("")}</div>${SNOW ? `<p class="rk">và cả nhà đã ném <b class="rgold">${fmt(SNOW)}</b> quả bóng tuyết ❄</p>` : ""}`, 8000]);
-  if (HOME.snowman) sl.push([`<p class="rk" id="rManT">Người tuyết mọi người cùng vẽ</p><canvas id="rTl" width="720" height="900" role="img" aria-label="Phim tua nhanh quá trình mọi người cùng vẽ người tuyết"></canvas><div id="rTlB"><button class="btn sm ghost" id="rTlR" type="button" aria-label="Xem lại từ đầu">↻</button><button class="btn sm" id="rTlV" type="button" hidden>Lưu video</button><button class="btn sm" id="rManS" type="button">Lưu hình</button><button class="btn sm ghost" id="rTlX" type="button" hidden>Xoá khung này</button></div>`, 16500]);
+  if (HOME.snowman) sl.push([`<p class="rk" id="rManT">Người tuyết mọi người cùng vẽ</p><canvas id="rTl" width="960" height="736" role="img" aria-label="Phim tua nhanh quá trình mọi người cùng vẽ người tuyết"></canvas><div id="rTlB"><button class="btn sm ghost" id="rTlR" type="button" aria-label="Xem lại từ đầu">↻</button><button class="btn sm" id="rTlV" type="button" hidden>Lưu video</button><button class="btn sm" id="rManS" type="button">Lưu hình</button><button class="btn sm ghost" id="rTlX" type="button" hidden>Xoá khung này</button></div>`, 16500]);
   if (S.N) sl.push([`<p class="rk">Cả nhà mình trên một tấm ảnh</p><img id="rCrew" alt="Cây thông cùng tên mọi người đã treo thiệp"><button class="btn" id="rCrewS" type="button">Lưu ảnh chung</button>`, 8000]);
   sl.push([`<h2 class="rt">Cảm ơn mọi người ✦</h2><p class="rk">Chúc cả nhà một năm mới thật nhiều niềm vui.<br>Hẹn gặp lại Giáng sinh 2027!</p><button class="btn" id="rSave" type="button">Lưu ảnh recap</button><button class="btn ghost sm" id="rAgain" type="button">Xem lại từ đầu</button>`, 0]);
   $("rslides").innerHTML = sl.map(s => `<section class="rs">${s[0]}</section>`).join("");
@@ -2420,7 +2420,7 @@ store.subscribe((list, fresh) => {
   }).catch(() => {}); }
 startModeration();
 updateSentUI();
-import("./nha-noel.js?v=9").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
+import("./nha-noel.js?v=10").then(m => m.init({ $, G, mk, shade, disc, chime, jget, jset, HOME, store, toast, esc, badWords, showImage, ownerReady, me: ME, name: () => NAME, owner: () => OWNER,
   setName: n => { NAME = n; $("name").value = n; try { localStorage.setItem("noel-name", n); } catch (e) {} },
   busy: () => animating || document.body.dataset.st !== "tree" || !!document.querySelector(".modal.on") || document.body.classList.contains("recapping") || !$("rImgBox").hidden })).catch(e => console.error("nha-noel", e));
 if (RECAP_FORCE) { state("anim"); await runFX({}); state("tree"); openRecap(); if (new URLSearchParams(location.search).get("recap") === "ve" && $("rTl")) { rGo([...$("rslides").children].findIndex(s => s.querySelector("#rTl"))); clearTimeout(rTimer); } } /* ?recap=ve: xem trước riêng trang người tuyết */

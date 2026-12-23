@@ -368,7 +368,7 @@ body[data-st=tree] #pGo{display:block}
     return Uint32Array.from(out, i => i * 32 + now[i]);
   }
   async function film(c) {
-    const VW = c.width = 720, VH = c.height = 900, T0 = 92, T1 = 66, AH = VH - T0 - T1, x = c.getContext("2d"), PLAY = 13000, HOLD = 2200, two = n => String(n).padStart(2, "0");
+    const VW = c.width = 960, VH = c.height = 736, T0 = 94, T1 = 66, Z = VW / W, /* khổ ngang vừa khít toàn cảnh */ x = c.getContext("2d"), PLAY = 13000, HOLD = 2200, two = n => String(n).padStart(2, "0");
     const when = t => { const d = new Date(t + 252e5); return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`; };
     await document.fonts.load('60px "VT323"', "Người tuyết").catch(() => {});
     let snaps = await store.loadSnaps().catch(e => { console.warn("snaps", e.code || e); return []; }), steps, total;
@@ -385,9 +385,8 @@ body[data-st=tree] #pGo{display:block}
       while (k < steps.length) { const q = steps[k], v = clamp((u - q.a) / (q.b - q.a), 0, 1), end = Math.round(q.list.length * v); while (n < end) ink(q.list[n++]); if (v < 1) break; k++; n = 0; }
       if (bx >= 0) wx.putImageData(im, 0, 0, ax, ay, bx - ax + 1, by - ay + 1);
     }
-    function draw(u) { /* máy quay đứng gần người tuyết rồi lùi dần ra toàn cảnh */
-      const e = ease(clamp((u - .3) / .5, 0, 1)), z = 2.55 * (VW / W / 2.55) ** e, feet = T0 + AH * .95 + ((AH + H * VW / W) / 2 - (H - SY - MH) * VW / W - AH * .95) * e, ox = VW / 2 - (SX + 80) * z, oy = feet - (SY + MH) * z;
-      x.imageSmoothingEnabled = false; x.fillStyle = "#0d1644"; x.fillRect(0, 0, VW, VH); x.fillStyle = "#d3def1"; x.fillRect(0, oy + H * z - 1, VW, VH); x.drawImage(world, ox, oy, W * z, H * z);
+    function draw(u) { /* toàn cảnh từ đầu tới cuối */
+      x.imageSmoothingEnabled = false; x.drawImage(world, 0, T0, W * Z, H * Z);
       x.fillStyle = "#131d49"; x.fillRect(0, 0, VW, T0); x.fillRect(0, VH - T1, VW, T1); x.fillStyle = "#f3e6c4"; x.fillRect(0, T0 - 4, VW, 4); x.fillRect(0, VH - T1, VW, 4);
       const q = steps[Math.min(k, steps.length - 1)], T = (t, X, Y, s, col, al) => { x.font = `${s}px "VT323", monospace`; x.textAlign = al; x.textBaseline = "middle"; x.fillStyle = "#0a1030"; x.fillText(t, X + 3, Y + 3); x.fillStyle = col; x.fillText(t, X, Y); };
       T("CHRISTMAST2026", 22, T0 / 2, 46, "#ffe9a6", "left"); T(q ? when(q.t) : "", VW - 22, T0 / 2, 44, "#ffffff", "right");
