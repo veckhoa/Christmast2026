@@ -46,6 +46,44 @@ textarea.field{resize:none;height:7.4em}
 </head>
 <body data-st="boot">
 
+<!-- thông báo sự kiện game, tự ngừng hiện sau 23:59 ngày 31/12/2026 -->
+<style>
+#evt{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 24px);background:rgba(12,20,48,.72);overflow-y:auto}
+#evt[hidden]{display:none}
+#evt .panel{margin:auto;padding:0 0 22px;text-align:center;animation:evP .45s steps(6) both}
+#evt img{display:block;width:100%;height:auto;max-height:32vh;object-fit:cover;margin-bottom:16px;box-shadow:0 4px 0 var(--edge)}
+#evt h2{margin:0 18px;font-size:36px;line-height:.95;font-weight:400;color:#c8323c}
+#evt p{margin:10px 20px 0;line-height:1.15}
+#evt .end{display:inline-block;margin:12px 20px 0;padding:5px 12px;background:#fff0c4;color:#7a3b12;font-size:21px;box-shadow:0 0 0 2px #e0a52b}
+#evt .row{margin:0 22px}
+#evt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+#evt .go{flex:1.5;background:#e0503f;color:#fff}
+@keyframes evP{from{transform:translateY(60px) scale(.8);opacity:0}}
+</style>
+<div id="evt" role="dialog" aria-modal="true" aria-labelledby="evtT" hidden>
+  <div class="panel px">
+    <img src="game/moi.jpg" width="640" height="312" alt="Mèo đội hào quang cùng khủng long và cá mập đang bắn quái Noel">
+    <h2 id="evtT">Có game Noel vui nè!</h2>
+    <p>Cùng mèo đi săn quái Noel, hạ trùm, xuống hầm ngục 100 tầng và leo bảng xếp hạng với mọi người.</p>
+    <div class="end" id="evtE"></div>
+    <div class="row"><button class="btn ghost" id="evtX" type="button">Để sau</button><a class="btn go" href="game/">Chơi ngay</a></div>
+  </div>
+</div>
+<script>
+(() => {
+  const end = Date.parse("2027-01-01T00:00:00+07:00"), left = Math.ceil((end - Date.now()) / 864e5), box = document.getElementById("evt");
+  let seen = false; try { seen = sessionStorage.getItem("evt-game") === "1"; } catch (e) {}
+  if (left <= 0 || seen || /[?&]recap/.test(location.search)) return;
+  document.getElementById("evtE").textContent = "Sự kiện kết thúc 23:59 ngày 31/12, " + (left > 1 ? "còn " + left + " ngày" : "hôm nay là ngày cuối");
+  const off = () => { box.hidden = true; try { sessionStorage.setItem("evt-game", "1"); } catch (e) {} };
+  document.getElementById("evtX").onclick = off;
+  box.querySelector(".go").addEventListener("click", off);
+  box.addEventListener("click", e => { if (e.target === box) off(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) off(); });
+  box.hidden = false;
+})();
+</script>
+
 <canvas id="scene"></canvas>
 <button class="btn sm ghost" id="sndBtn" type="button" aria-label="Nhạc nền" aria-pressed="true"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h7v2H4zM4 3h1v6H4zM10 3h1v5h-1zM2 8h3v3H2zM8 7h3v3H8z"/><path class="off" fill="#c8323c" d="M0 0h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2h-2v-1H9v-1H8V9H7V8H6V7H5V6H4V5H3V4H2V3H1V2H0z"/></svg></button>
 
@@ -166,6 +204,7 @@ body[data-st=tree] .tree-ui{display:block}
 #qrBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:16px;pointer-events:auto}
 #bot{bottom:0;padding:0 20px calc(env(safe-area-inset-bottom) + 18px)}
 #bot .btn{pointer-events:auto;min-width:0}
+#gameBtn{display:inline-flex;align-items:center;margin-bottom:14px;text-decoration:none;background:#e0503f;color:#fff}
 #bot .row{justify-content:center;gap:16px}
 #bot .row .btn{flex:none}
 #listBtn{min-width:0!important}
@@ -229,6 +268,7 @@ body[data-st=tree] #snowBtn{display:block}
 </div>
 <button id="snowBtn" type="button" aria-label="Ném tuyết vào người tuyết"><span id="snowTag"><b>Ném tuyết!</b><span id="snowN"></span></span></button>
 <footer id="bot" class="tree-ui">
+  <a class="btn sm" id="gameBtn" href="game/" aria-label="Chơi game Mèo săn kho báu">Chơi game</a>
   <div class="row"><button class="btn ghost" id="listBtn" type="button" aria-label="Danh sách thiệp">☰ Thiệp</button><button class="btn" id="addBtn" type="button">+ Viết lời chúc</button></div>
 </footer>
 
