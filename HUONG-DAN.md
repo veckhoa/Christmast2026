@@ -32,6 +32,17 @@ service cloud.firestore {
           || (g.matches('^meo.*') && request.resource.data.n == resource.data.n));
       allow delete: if isOwner();
     }
+    // game Meo san kho bau: trum the gioi, moi luot cong toi da 1200 diem, toi het 31/12
+    match /world/{d} {
+      allow read: if true;
+      allow create: if d.matches('^2026-12-(2[3-9]|3[01])$') && request.time < timestamp.date(2026, 12, 31) + duration.value(17, 'h')
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int
+        && request.resource.data.n > 0 && request.resource.data.n <= 1200;
+      allow update: if request.time < timestamp.date(2026, 12, 31) + duration.value(17, 'h')
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int
+        && request.resource.data.n > resource.data.n && request.resource.data.n <= resource.data.n + 1200;
+      allow delete: if isOwner();
+    }
     // nguoi tuyet khong lo: ai cung to duoc toi 0h ngay 25/12/2026 gio Viet Nam, sau do khoa lai
     function manOpen() {
       return request.time < timestamp.date(2026, 12, 24) + duration.value(17, 'h');
@@ -319,6 +330,8 @@ Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 
 Nằm ở `game/index.html`, mở bằng nút **Chơi game** ở màn hình cây. Tiến trình lưu trên từng máy.
 
 Bảng xếp hạng của game (màn, tái sinh, hạ trùm, hầm ngục) lưu ở `scores/meoman`, `scores/meoreb`, `scores/meoboss`, `scores/meodun`, chốt lúc 23:59 ngày 31/12/2026.
+
+Trùm thế giới mở 19:00 đến 23:59 mỗi tối, tổng điểm cả web lưu ở `world/<ngày>`.
 
 Thông báo mời chơi hiện khi mở web (khối `evt` ở đầu `index.html`), mỗi lần mở một lần, tự ngừng sau 31/12/2026.
 
