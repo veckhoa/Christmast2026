@@ -21,15 +21,14 @@ service cloud.firestore {
     // bang xep hang: moi may 1 dong cho moi tro, chi duoc thay bang diem cao hon
     match /scores/{g}/top/{k} {
       allow read: if true;
-      allow create, update: if k.matches('^[A-Za-z0-9]{20}$') && g in ['brick','catch','run','stack','throw','meoman','meoreb','meoboss','meodun']
+      allow create, update: if k.matches('^[A-Za-z0-9]{20}$') && g in ['brick','catch','run','stack','throw']
         && request.resource.data.keys().hasOnly(['name','n','ts'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
         && !bad(request.resource.data.name)
         && request.resource.data.n is int && request.resource.data.n > 0
-        && request.resource.data.n <= (g == 'brick' ? 100000 : g == 'run' ? 20000 : g == 'stack' ? 3000 : g == 'meoman' ? 10000 : g == 'meoreb' ? 100000 : g == 'meoboss' ? 1000000 : g == 'meodun' ? 100 : 400)
+        && request.resource.data.n <= (g == 'brick' ? 100000 : g == 'run' ? 20000 : g == 'stack' ? 3000 : 400)
         && request.resource.data.ts == request.time
-        && (resource == null || request.resource.data.n > resource.data.n
-          || (g.matches('^meo.*') && request.resource.data.n == resource.data.n));
+        && (resource == null || request.resource.data.n > resource.data.n);
       allow delete: if isOwner();
     }
     // nguoi tuyet khong lo: ai cung to duoc toi 0h ngay 25/12/2026 gio Viet Nam, sau do khoa lai
@@ -313,12 +312,6 @@ Trong 24 giờ cuối, dòng dưới tên cây đếm ngược từng giây. 10 
 ## Người tuyết khổng lồ
 
 Ở màn hình cây, vuốt từ trái sang phải (hoặc bấm **◀ Vẽ**). Lúc mới vào chỉ có người tuyết để ngắm (kéo một ngón để nhìn quanh), bấm **✎ Vẽ** mới hiện bảng màu, bấm **✓ Xong** để về chế độ ngắm. Chủ cây có thêm nút đỏ **Xoá hết nét vẽ** (đang chọn một phần thì chỉ xoá phần đó), bấm hai lần để xoá; chưa rời màn hình thì bấm **↶ Khôi phục** được. Người tuyết ban đầu trắng hoàn toàn. Mọi người cùng tô chung một người tuyết: chọn phần để phóng to, chọn màu, vẽ bằng một ngón, phóng to thu nhỏ bằng hai ngón. Nét của người khác hiện ra sau khoảng 20 giây. Sau lưng người tuyết là tấm bảng trắng lớn, xung quanh là trời, trăng, mây, cây, nhà, cỏ, mặt tuyết, chỗ nào cũng tô được. Tranh nằm ở `snowman/a` đến `v` (22 mảnh); số người vẽ ở `snowman/by`. Đúng 0h ngày 25/12/2026 giờ Việt Nam tranh khoá lại (cả trên web lẫn trong Firestore), mọi người lưu hình được và hình có trong Recap. Xem thử lúc đã khoá: thêm `?chot`. Code nằm trong `nguoi-tuyet.js`; đổi giờ khoá thì sửa cả `CLOSE` trong file đó và `manOpen` trong Rules.
-
-## Game Mèo săn kho báu
-
-Nằm ở `game/index.html`, mở bằng nút **Chơi game** ở màn hình cây. Tiến trình lưu trên từng máy.
-
-Bảng xếp hạng của game (màn, tái sinh, hạ trùm, hầm ngục) lưu chung chỗ với các trò trong nhà: `scores/meoman`, `scores/meoreb`, `scores/meoboss`, `scores/meodun`. Muốn bảng nhận điểm thì phải dán lại đoạn Rules mới ở Bước 1 vào Firebase rồi bấm **Publish**.
 
 ## Bảng xếp hạng
 
